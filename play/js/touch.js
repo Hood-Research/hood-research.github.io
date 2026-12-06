@@ -1,6 +1,6 @@
 // Phone and tablet controls: an on-screen pad over the canvas, a rotate prompt,
 // and touch wording for hints. The canvas itself still takes one finger for drawing.
-import { input, Audio } from './engine.js?v=v0.7.11';
+import { input, Audio } from './engine.js?v=v0.7.12';
 
 export const touch = { on: false };
 

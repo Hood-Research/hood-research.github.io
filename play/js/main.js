@@ -1,12 +1,12 @@
 // Q.E.D. · pixel stage, full-resolution lettering, and browser entry point.
-import { W, H, TS, clamp, lerp, ease, hash, input, bindCanvas, pollPad, releaseKeys, endFrameInput, Audio } from './engine.js?v=v0.7.11';
-import { P, mk, pline, dashLine, drawGlow, drawStudent, drawEuclid, drawOrb, portrait, NAMECOL, NAMES } from './art.js?v=v0.7.11';
-import { ROOMS, RULER } from './rooms.js?v=v0.7.11';
-import { VERSION } from './version.js?v=v0.7.11';
-import { grade } from './progress.js?v=v0.7.11';
-import { Game, formatTime, splitTime, doorOpen } from './game.js?v=v0.7.11';
-import { initTouch, touchText, touch } from './touch.js?v=v0.7.11';
-import { SAFE_R, charge as sigilCharge } from './hell.js?v=v0.7.11';
+import { W, H, TS, clamp, lerp, ease, hash, input, bindCanvas, pollPad, releaseKeys, endFrameInput, Audio } from './engine.js?v=v0.7.12';
+import { P, mk, pline, dashLine, drawGlow, drawStudent, drawEuclid, drawOrb, portrait, NAMECOL, NAMES } from './art.js?v=v0.7.12';
+import { ROOMS, RULER } from './rooms.js?v=v0.7.12';
+import { VERSION } from './version.js?v=v0.7.12';
+import { grade } from './progress.js?v=v0.7.12';
+import { Game, formatTime, splitTime, doorOpen } from './game.js?v=v0.7.12';
+import { initTouch, touchText, touch } from './touch.js?v=v0.7.12';
+import { SAFE_R, charge as sigilCharge } from './hell.js?v=v0.7.12';
 
 let fontRevision = 0;
 document.fonts?.addEventListener('loadingdone', () => fontRevision++);
@@ -1130,8 +1130,10 @@ const [stage, stageCtx] = mk(W, H);
 export const game = new Game();
 if (new URLSearchParams(location.search).has("dev")) window.__qed = game; // test hook: ?dev
 let cssScale = 1, cssLeft = 0, cssTop = 0, scale = 1, offX = 0, offY = 0;
+let measured = '';
 function resize() {
   const bounds = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  measured = bounds.width + 'x' + bounds.height + '@' + dpr + ':' + bounds.left + ',' + bounds.top;
   canvas.width = Math.max(1, Math.round(bounds.width * dpr));
   canvas.height = Math.max(1, Math.round(bounds.height * dpr));
   const fit = Math.min(bounds.width / W, bounds.height / H);
@@ -1142,8 +1144,13 @@ function resize() {
 }
 const toBuffer = (x, y) => ({ x: (x - cssLeft) / cssScale, y: (y - cssTop) / cssScale });
 resize(); window.addEventListener('resize', resize);
-// Phone browsers grow and shrink the visible area as their bars slide; follow it.
+// Phone browsers grow and shrink the visible area as their bars slide, and a
+// home screen app on iPhone can rotate without a resize event: check every frame.
 window.visualViewport?.addEventListener('resize', resize);
+function keepFitted() {
+  const b = canvas.getBoundingClientRect();
+  if (b.width + 'x' + b.height + '@' + (window.devicePixelRatio || 1) + ':' + b.left + ',' + b.top !== measured) resize();
+}
 bindCanvas(canvas, toBuffer);
 canvas.addEventListener('pointerdown', e => {
   if (e.pointerId !== input.mouse.pid) return;
@@ -1250,7 +1257,7 @@ function frame(now) {
   while (accumulator + 1e-7 >= STEP) {
     pollPad(); game.step(); endFrameInput(); accumulator -= STEP;
   }
-  touch.update?.(); render(); requestAnimationFrame(frame);
+  touch.update?.(); keepFitted(); render(); requestAnimationFrame(frame);
 }
 document.getElementById('boot')?.remove();
 initTouch(game);

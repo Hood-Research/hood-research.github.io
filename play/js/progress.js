@@ -1,6 +1,6 @@
 // Campaign progress and the permanent transcript have different lifetimes.
-import { ROOMS, LEGACY_IDS, MOVED, roomIndex } from './rooms.js?v=v0.7.11';
-import { HELL } from './hell.js?v=v0.7.11';
+import { ROOMS, LEGACY_IDS, MOVED, roomIndex } from './rooms.js?v=v0.7.12';
+import { HELL } from './hell.js?v=v0.7.12';
 
 export const SAVE_VERSION = 2;
 export function readStore(key) {
