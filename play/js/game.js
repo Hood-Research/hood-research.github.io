@@ -1,13 +1,13 @@
 // Q.E.D. · simulation and story director. Positions are in virtual pixels.
 // The student's origin is the centre of their feet. Simulation timers use ticks. Saved play time is in seconds.
-import { W, H, TS, clamp, lerp, rnd, Audio, input, btn, distToSeg, readFrames } from './engine.js?v=v0.7.10';
-import { P, mk, bakeRoom, bakeParallax, bakeMid, VOICE, drawWalker, drawFlyer, drawTurret } from './art.js?v=v0.7.10';
-import { freightCar, moveCar } from './trams.js?v=v0.7.10';
-import { Film } from './film.js?v=v0.7.10';
-import { ROOMS, RULER, roomIndex } from './rooms.js?v=v0.7.10';
-import { newSave, getSave, getProfile, readStore, writeStore } from './progress.js?v=v0.7.10';
-import { SCRIPTS, LEMMAS, PAGE_NOTES, fieldHint } from './story.js?v=v0.7.10';
-import { HELL, SAFE_R, WARMUP, SHOT_CAP, firePattern } from './hell.js?v=v0.7.10';
+import { W, H, TS, clamp, lerp, rnd, Audio, input, btn, distToSeg, readFrames } from './engine.js?v=v0.7.11';
+import { P, mk, bakeRoom, bakeParallax, bakeMid, VOICE, drawWalker, drawFlyer, drawTurret } from './art.js?v=v0.7.11';
+import { freightCar, moveCar } from './trams.js?v=v0.7.11';
+import { Film } from './film.js?v=v0.7.11';
+import { ROOMS, RULER, roomIndex } from './rooms.js?v=v0.7.11';
+import { newSave, getSave, getProfile, readStore, writeStore } from './progress.js?v=v0.7.11';
+import { SCRIPTS, LEMMAS, PAGE_NOTES, fieldHint } from './story.js?v=v0.7.11';
+import { HELL, SAFE_R, WARMUP, SHOT_CAP, firePattern } from './hell.js?v=v0.7.11';
 
 const HALF = 4, HEIGHT = 14, EPS = .0001, TAU = Math.PI * 2;
 const GREEK = { A: 'Α', B: 'Β', C: 'Γ', E: 'Δ', F: 'Ε', G: 'Ζ', H: 'Η', I: 'Θ', J: 'Κ', K: 'Λ', M: 'Μ', N: 'Ν', O: 'Ξ' };

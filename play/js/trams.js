@@ -1,6 +1,6 @@
 // A freight platform shares the student's one-way landing and rider-carry code.
 // Its metal deck is permanent. Only the motor wire consumes ink.
-import { TS, clamp, lerp } from './engine.js?v=v0.7.10';
+import { TS, clamp, lerp } from './engine.js?v=v0.7.11';
 const centre = n => (n + .5) * TS;
 
 function nearestDock(car, x, y) {

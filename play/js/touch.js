@@ -1,6 +1,6 @@
 // Phone and tablet controls: an on-screen pad over the canvas, a rotate prompt,
 // and touch wording for hints. The canvas itself still takes one finger for drawing.
-import { input, Audio } from './engine.js?v=v0.7.10';
+import { input, Audio } from './engine.js?v=v0.7.11';
 
 export const touch = { on: false };
 
@@ -28,6 +28,10 @@ const CSS = `
 #tc.film .top .skip{display:grid}
 #tc.film .move,#tc.film .acts,#tc.film .top .play,#tc.menu .move,#tc.menu .acts,#tc.menu .top .play{display:none}
 #tc.menu .top .pause{display:none}
+#a2hs{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:6;display:none;align-items:center;gap:10px;max-width:min(330px,60vw);padding:7px 10px 7px 12px;border-radius:12px;border:1px solid #e6b85c66;background:#0b1424e6;color:#f4e6c4;font:17px/1.15 VT323,ui-monospace,monospace;letter-spacing:.04em;pointer-events:auto;touch-action:none}
+#a2hs.on{display:flex}
+#a2hs b{color:#e6b85c;font-weight:400}
+#a2hs i{font-style:normal;color:#9eaeb5;font-size:20px;padding:0 2px}
 #rot{position:fixed;inset:0;z-index:9;display:none;place-items:center;text-align:center;background:#07060d;color:#f4e6c4;font:24px/1.3 VT323,ui-monospace,monospace;letter-spacing:.06em;padding:30px}
 #rot.on{display:grid}
 #rot b{display:block;font-size:64px;color:#e6b85c;font-weight:400;animation:turn 2.4s ease-in-out infinite}
@@ -50,6 +54,27 @@ export function initTouch(game) {
   const rot = document.createElement('div'); rot.id = 'rot';
   rot.innerHTML = '<div><b>▯</b>Turn your phone sideways to play.</div>';
   document.body.append(root, rot);
+
+  // No zooming the game: double taps and pinches belong to the controls.
+  for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+  let lastTap = 0;
+  document.addEventListener('touchend', e => { if (e.timeStamp - lastTap < 320) e.preventDefault(); lastTap = e.timeStamp; }, { passive: false });
+
+  // iPhone Safari keeps its bars on any web page; a home screen app has none.
+  // One quiet tip on the title screen, gone once tapped or once installed.
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const installed = navigator.standalone || globalThis.matchMedia?.('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  let framed = false; try { framed = window.top !== window; } catch { framed = true; }
+  let tipOff = !ios || installed || framed;
+  try { tipOff ||= localStorage.getItem('qed-a2hs') === 'off'; } catch {}
+  const tip = document.createElement('div'); tip.id = 'a2hs';
+  tip.innerHTML = '<span><b>Full screen:</b> tap Share, then “Add to Home Screen”.</span><i>✕</i>';
+  tip.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); tipOff = true; tip.classList.remove('on');
+    try { localStorage.setItem('qed-a2hs', 'off'); } catch {}
+  });
+  document.body.append(tip);
 
   // Hold buttons: down while touched.
   for (const b of root.querySelectorAll('button[data-k]')) {
@@ -94,6 +119,7 @@ export function initTouch(game) {
     if (portrait && game.mode === 'play' && !game.menu && !game.film) game.openMenu('pause');
     root.classList.toggle('film', !!game.film || !!game.inIntro || !!game.handoff);
     root.classList.toggle('menu', !game.film && !game.handoff && (game.mode !== 'play' || !!game.menu));
+    tip.classList.toggle('on', !tipOff && game.mode === 'title' && !portrait);
   };
 }
 
