@@ -7,6 +7,7 @@ import { Film } from './film.js';
 import { ROOMS, RULER, roomIndex } from './rooms.js';
 import { newSave, getSave, getProfile, readStore, writeStore } from './progress.js';
 import { SCRIPTS, LEMMAS, PAGE_NOTES, fieldHint } from './story.js';
+import { HELL, SAFE_R, WARMUP, SHOT_CAP, firePattern } from './hell.js';
 
 const HALF = 4, HEIGHT = 14, EPS = .0001, TAU = Math.PI * 2;
 const GREEK = { A: 'Α', B: 'Β', C: 'Γ', E: 'Δ', F: 'Ε', G: 'Ζ', H: 'Η', I: 'Θ', J: 'Κ', K: 'Λ', M: 'Μ', N: 'Ν', O: 'Ξ' };
@@ -125,6 +126,10 @@ function orbTerrain(r, o, nx, ny, step) {
   }
   return hit;
 }
+const GATED = new Set(['t_post1_grant', 't_fifth_talk', 't_epilogue']);
+// Saved flags that describe one room's puzzle state (reverted on death).
+const ROOM_FLAGS = ['solved:', 'sigil:', 'receiver:', 'mark:', 'trail:', 'dock:'];
+function roomFlag(key, id) { return ROOM_FLAGS.some(p => key === p + id || key.startsWith(p + id + ':')); }
 function makeEnemy(type, x, y) {
   // Walkers have a feet origin in the art; enemy hitboxes all use centres.
   return {
@@ -179,6 +184,14 @@ function parseRoom(index, flags, lemmas, baked, checkpoint) {
       case '!': at.open = 0; r.autoDoors.push(at); r.autoByCell.set(ty * r.w + tx, at); break;
     }
   }
+  const hell = HELL[def.id];
+  r.purge = !!hell?.purge;
+  r.sigils = (hell?.sigils || []).map((spec, i) => ({
+    ...spec, i, x: cellCentre(spec.at[0]), y: cellCentre(spec.at[1]), t: 0, rot: 0, pulse: 0,
+    alive: !flags['sigil:' + def.id + ':' + i]
+  }));
+  r.safe = hell ? [r.spawn, ...(hell.safe || []).map(([tx, ty]) => ({ x: cellCentre(tx), y: (ty + 1) * TS, tx, ty })),
+    ...r.checkpoints.map(k => ({ x: k.x, y: (k.ty + 1) * TS, tx: k.tx, ty: k.ty }))] : [];
   r.pin = Object.fromEntries(r.points.map(p => [p.id, p]));
   if (r.circuit) {
     for (const id of r.circuit.sources) r.pin[id].source = true;
@@ -272,6 +285,7 @@ export class Game {
     this.clock = 0; this.worldTime = 0; this.room = null; this.player = null; this.boss = null;
     this.lines = [];
     this.orbs = [];
+    this.shots = [];
     this.beams = [];
     this.beamCount = 0;
     this.particles = [];
@@ -306,7 +320,7 @@ export class Game {
     if (!this.inSession || this.inIntro || this.practiceId) return;
     writeStore('qed-save', this.data); this.saved = this.data;
   }
-  clearScripts() { this.film = null;
+  clearScripts() { this.film = null; this.handoff = null;
     this.epoch++;
     for (const w of this.waiters) w.reject(ABORTED);
     for (const m of this.modals) m.reject(ABORTED);
@@ -389,20 +403,26 @@ export class Game {
   }
   load(index, { respawn = false, intro = false, debug = false, advance = false, openPod = false, restore = false, retry = false, fromHatch = false } = {}) {
     const sameAttempt = respawn || restore || retry;
+    const lost = respawn || retry ? this.forgetLemmas() : (this.bankLemmas(), 0);
+    const snap = respawn || retry ? this.revertRoom(ROOMS[index].id) : null;
     const hp = sameAttempt ? this.data.bossHP : 3;
+    if (!sameAttempt) this.data.snapCheck = null;
     if (!sameAttempt) {
       const previous = this.data.flags['annexTicks:' + ROOMS[index].id];
       this.data.roomTicks = ROOMS[index].annex && Number.isSafeInteger(previous) ? Math.max(0,previous) : 0;
       this.data.eligible = !this.data.flags['annexFiled:' + ROOMS[index].id];
       this.data.checkpoint = null; this.data.bossHP = 3;
+      for (const k of Object.keys(this.data.flags)) if (k.startsWith('sigil:')) delete this.data.flags[k];
     }
-    const carryMessages = respawn || advance;
+    // A retry keeps what was being said. A new room starts its own lines straight away.
+    const carryMessages = respawn;
     const barks = carryMessages ? this.barks.slice() : [], notices = carryMessages ? this.toasts.slice() : [];
     this.clearScripts();
     this.podFrames = openPod ? 24 : 0;
     this.ending = false;
     this.barks.push(...barks);
     this.toasts.push(...notices);
+    if (!respawn) this.clueTime = 0;
     this.data.room = index; this.data.roomId = ROOMS[index].id;
     this.inIntro = intro;
     this.menu = null;
@@ -412,6 +432,12 @@ export class Game {
     if (lessonIndex > roomIndex('fifth') || (debug && lessonIndex === roomIndex('fifth'))) this.data.abilities.extend = true;
     const baked = this.room?.id === ROOMS[index].id ? this.room.art : null;
     const r = this.room = parseRoom(index, this.data.flags, this.data.lemmas, baked, this.checkpoint);
+    r.enemyCount = r.enemies.length;
+    if (snap) for (const i of snap.dead) if (r.enemies[i]) r.enemies[i].alive = false;
+    // A room's start snapshot belongs to this room: coming back from an annex or
+    // continuing a save from before snapshots existed takes one now.
+    if (this.data.snapCheck?.room !== r.id) this.data.snapCheck = null;
+    if (!sameAttempt || this.data.snapStart?.room !== r.id) this.data.snapStart = this.snapshot();
     if (fromHatch && r.hatches.length) {
       const h = r.hatches[0]; this.data.checkpoint = this.checkpoint = { ...h, y: (h.ty + 1) * TS };
     }
@@ -423,6 +449,7 @@ export class Game {
     };
     this.worldTime = 0;
     this.idle = 0;
+    this.shots.length = 0; this.hellWait = WARMUP;
     this.lines.length = this.orbs.length = this.particles.length = this.debris.length = this.echoes.length = this.pops.length = 0;
     this.beamCount = 0;
     this.freeze = 0;
@@ -437,12 +464,14 @@ export class Game {
       ? Math.min(r.pixelsH, spawn.y + 108) : Math.max(0, spawn.x - 148);
     this.boss = r.boss ? { x: r.pixelsW / 2, y: 46, hp: hp ?? 3, phase: 4 - (hp ?? 3), state: 'intro', age: 0, duration: 0, rails: 42 } : null;
     this.cardTime = intro || respawn ? 0 : 154; this.hintTime = 0;
+    this.prewarmHell();
     if (!intro) {
       if (!respawn || !r.boss || !hp) this.music(r.music);
       if (respawn) {
         Audio.sfx('respawn');
         this.burst(spawn.x, spawn.y - 7, P.tealL, 18, 1.8);
       }
+      if (lost) this.pop(spawn.x, spawn.y - 24, lost > 1 ? lost + ' LEMMAS LOST' : 'LEMMA LOST', P.redL);
       this.save();
       if (openPod) {
         Audio.sfx('door'); this.burst(spawn.x - 15, spawn.y - 12, P.tealL, 16, 1.4, -.015);
@@ -458,11 +487,31 @@ export class Game {
     const r = this.room;
     const enter = r.boss && !hasScript(r.enter) ? 'b_intro' : r.enter;
     this.run(enter, () => {
+      if (r.sigils.length) this.event('ev_firstSigils');
       if (r.boss && this.boss.hp > 0) {
         this.music('boss'); this.bossState('purge', 32);
       } else if (r.boss) this.finishBoss();
       if (r.chase) this.chaseStart();
     });
+  }
+  // Speech still playing when the room ends finishes over the black transition.
+  // Confirm fast-forwards one line; holding skip drops the rest.
+  handOff(token) {
+    if (!this.barks.length) return Promise.resolve();
+    const h = this.handoff = { idle: 0, lines: 0, end: this.clock + 60 * 40 };
+    this.clueTime = 0;
+    return this.waitFor(token, () => {
+      if (h.skip || this.clock > h.end || h.lines > 12) return true;
+      if (this.barks.length) { h.idle = 0; return false; }
+      return ++h.idle > 3;           // a talking script queues its next line within a frame
+    }).finally(() => { if (this.handoff === h) this.handoff = null; this.barks.length = 0; });
+  }
+  stepHandoff() {
+    const h = this.handoff, b = this.barks[0];
+    if (input.down.has('skip') || input.pad.b) { h.skip = true; return; }
+    if (!b) return;
+    if (b !== h.current) { h.current = b; h.lines++; b.age = Math.min(b.age, 6); }
+    if (b.age > 8 && (confirmKey() || input.mouse.pressed)) b.age = b.life;
   }
   changeRoom(index, travel = 'exit') {
     if (this.transition || this.inIntro || this.mode !== 'play') return;
@@ -470,6 +519,7 @@ export class Game {
     if (!ROOMS[index]) {
       this.finishChapter(); return;
     }
+    this.bankLemmas();
     if (travel === 'exit') this.recordRoom();
     if (this.room.annex && (travel === 'exit' || travel === 'return')) {
       this.data.flags['annexTicks:' + this.room.id] = this.data.roomTicks;
@@ -484,7 +534,7 @@ export class Game {
     if (returning) index = roomIndex(this.room.annex);
     this.transition = true; this.cancelDrag(); Audio.sfx(travel === 'exit' ? 'roomClear' : 'whoosh');
     const token = this.epoch;
-    this.fadeTo(true, token).then(() => {
+    this.fadeTo(true, token).then(() => this.handOff(token)).then(() => {
       if (token !== this.epoch) return;
       if (parent) {
         this.data.roomTicks = parent.roomTicks; this.data.eligible = parent.eligible;
@@ -526,6 +576,9 @@ export class Game {
     if (onceKey && (this.data.flags[onceKey] || this.running.has(onceKey))) return;
     const epoch = this.epoch, owner = {}, api = this.scriptAPI(epoch, owner);
     if (onceKey) this.running.add(onceKey);
+    // A scene counts as seen once it starts, so a death halfway never replays it.
+    // The two that hand over an ability only count once they finish.
+    if (onceKey && !GATED.has(name)) this.data.flags[onceKey] = true;
     const perform = async () => {
       try { if (hasScript(name)) await SCRIPTS[name](api); }
       catch (error) { if (error !== ABORTED) console.error('Q.E.D. script', name, error); }
@@ -637,6 +690,10 @@ export class Game {
     if (!text) return null;
     const item = { who, text, talk, age: 0, life: Math.max(seconds ? seconds * 60 : 0, readFrames(text) + (talk ? 24 : 0)) };
     this.barks.push(item); return item;
+  }
+  dismissToast() {
+    const t = this.toasts[0]; if (!t || t.out) return;
+    t.out = true; t.age = Math.max(t.age, t.life - 12); Audio.sfx('select');
   }
   toast(text, kind = 'axiom') {
     if (!text) return;
@@ -797,7 +854,7 @@ export class Game {
     if (!atCheckpoint && this.practiceId && this.room.id === this.practiceId) {
       this.startPractice(this.practiceId); return;
     }
-    if (!atCheckpoint) this.data.checkpoint = null;
+    if (!atCheckpoint) { this.data.checkpoint = null; this.data.snapCheck = null; }
     this.openMenu(null); this.load(this.data.room, { retry: true });
     Audio.sfx('respawn'); this.burst(this.player.x, this.player.y - 7, P.cyan, 14);
   }
@@ -865,7 +922,13 @@ export class Game {
       this.clue = fieldHint(this.room, this.player, this.boss); this.clueTime = this.clueTime ? 0 : 420;
       Audio.sfx('pin');
     }
-    this.clock++; if (!this.film) this.data.time += 1 / 60;
+    // Clicking AXIOM's notice dismisses it, and that click does nothing else.
+    const tb = this.toastBox, mouse = input.mouse;
+    if (tb && mouse.pressed && mouse.x >= tb.x && mouse.x <= tb.x + tb.w && mouse.y >= tb.y && mouse.y <= tb.y + tb.h) {
+      this.dismissToast(); mouse.pressed = false; mouse.pressX = mouse.pressY = null;
+    }
+    if (this.handoff) this.stepHandoff();
+    this.clock++; if (!this.film && !this.handoff) this.data.time += 1 / 60;
     if (!this.inIntro && !this.scene && !this.modals.length && !this.transition && !this.locks.size) this.data.roomTicks++;
     if (++this.saveTicks >= 120) {
       this.saveTicks = 0; this.save();
@@ -920,7 +983,7 @@ export class Game {
         this.burst(beam.bx, beam.by, beam.reflect ? P.goldL : P.redL, 1, .8);
       }
     }
-    this.updateOrbs(dt);
+    this.updateOrbs(dt); this.updateHell(dt);
     if (!p.dead) {
       this.updateChase(dt); this.touchRoom();
     }
@@ -961,7 +1024,7 @@ export class Game {
       if (stamp.age >= stamp.life) this.stamps.splice(i, 1);
     }
     const toast = this.toasts[0], bark = this.barks[0];
-    if (toast && !this.modals.length && ++toast.age >= toast.life) {
+    if (toast && (toast.out || !this.modals.length) && ++toast.age >= toast.life) {
       this.toasts.shift();
       if (this.toasts.length) {
         Audio.sfx('toast');
@@ -1230,13 +1293,42 @@ export class Game {
     if (flag) this.fileCheckpoint(flag);
     if (index === car.stops.length - 1) this.mark(car);
     else {
-      const label = car.motors[index].label;
-      this.hint = 'Dock saved. Wire the next + to coil ' + label + ' to set off again.';
       Audio.sfx('contact');
     }
     this.save();
   }
+  // Room state at the last safe point: the puzzle flags for this room, which
+  // enemies are down and the boss's cores. Dying puts the room back to it.
+  snapshot() {
+    const r = this.room, flags = {};
+    for (const [k, v] of Object.entries(this.data.flags)) if (roomFlag(k, r.id)) flags[k] = structuredClone(v);
+    return { room: r.id, flags, bossHP: this.data.bossHP,
+      dead: r.enemies.flatMap((e, i) => i < r.enemyCount && !e.alive ? [i] : []) };
+  }
+  revertRoom(id) {
+    const snap = this.data.snapCheck?.room === id ? this.data.snapCheck : this.data.snapStart?.room === id ? this.data.snapStart : null;
+    if (!snap) return null;
+    for (const k of Object.keys(this.data.flags)) if (roomFlag(k, id)) delete this.data.flags[k];
+    Object.assign(this.data.flags, structuredClone(snap.flags));
+    this.data.bossHP = snap.bossHP;
+    return snap;
+  }
+  // Lemmas are only yours once you reach a checkpoint or leave the room;
+  // die before that and they go back where you found them.
+  bankLemmas() {
+    const ids = this.unbanked || []; this.unbanked = [];
+    let wrote = false;
+    for (const id of ids) if (!this.profile.lemmas.includes(id)) { this.profile.lemmas.push(id); wrote = true; }
+    if (wrote) writeStore('qed-transcript', this.profile);
+  }
+  forgetLemmas() {
+    const ids = this.unbanked || []; this.unbanked = [];
+    if (!ids.length) return 0;
+    this.data.lemmas = this.data.lemmas.filter(id => !ids.includes(id));
+    return ids.length;
+  }
   fileCheckpoint(k) {
+    this.bankLemmas(); this.data.snapCheck = this.snapshot();
     if (this.checkpoint?.tx === k.tx && this.checkpoint?.ty === k.ty) return;
     this.data.checkpoint = this.checkpoint = { x: k.x, y: (k.ty+1)*TS, tx:k.tx, ty:k.ty };
     Audio.sfx('pin'); this.burst(k.x,k.y,P.cyan,18); this.pop(k.x,k.y-12,'FILED',P.cyan);
@@ -1293,6 +1385,7 @@ export class Game {
       if (kills >= 3) this.pop(lastX, lastY - 19, 'COLLINEAR ×' + kills, P.gold);
       this.event('ev_firstSlice');
     }
+    for (const sg of this.room.sigils) if (sg.alive && !sg.armour && distToSeg(sg.x, sg.y, l.ax, l.ay, l.bx, l.by) <= 10) this.killSigil(sg, 'BISECTED');
     for (const seal of this.room.seals) if (!seal.lit && distToSeg(seal.x, seal.y, l.ax, l.ay, l.bx, l.by) <= 5) this.mark(seal);
     const b = this.boss;
     if (b?.state === 'exposed' && distToSeg(b.x, b.y, l.ax, l.ay, l.bx, l.by) <= 9) this.hitBoss();
@@ -1526,10 +1619,7 @@ export class Game {
       if (overlaps(left,top,8,HEIGHT,k.tx*TS,k.ty*TS,TS,TS)) this.fileCheckpoint(k);
     for (const item of r.items) if (!item.taken && overlaps(left, top, 8, HEIGHT, item.x - 7, item.y - 8, 14, 16)) {
       item.taken = true;
-      this.data.lemmas.push(item.id);
-      if (!this.profile.lemmas.includes(item.id)) {
-        this.profile.lemmas.push(item.id); writeStore('qed-transcript', this.profile);
-      }
+      this.data.lemmas.push(item.id); (this.unbanked ||= []).push(item.id);
       this.burst(item.x, item.y, P.gold, 21, 2.4);
       this.pop(item.x, item.y - 11, 'LEMMA'); Audio.sfx('lemma'); this.shake(1.8);
       const texts = LEMMAS || [];
@@ -1556,14 +1646,14 @@ export class Game {
         if (t.s === 't_epilogue' && this.mode === 'play') this.finishChapter();
       }, t.once ? id : null);
     }
-    this.atLockedExit = !r.solved && r.goals.length && r.exits.some(e => Math.abs(e.x-p.x)<25 && Math.abs(e.y-p.y+7)<24);
+    this.atLockedExit = ((!r.solved && r.goals.length) || this.sigilsLeft()) && r.exits.some(e => Math.abs(e.x-p.x)<25 && Math.abs(e.y-p.y+7)<24);
     this.nearHatch = r.hatches.find(h => Math.abs(p.x - h.x) < 20 && Math.abs(p.y - 7 - h.y) < 18);
     const padDown = input.pad.ly > .65;
     if (this.nearHatch && !btn.jump() && (key('down') || (padDown && !this.hatchPadHeld))) {
       this.changeRoom(roomIndex(r.annexDoor), 'enter'); return;
     }
     this.hatchPadHeld = padDown;
-    if (!r.boss && (!r.goals.length || r.solved) && !this.modals.length && !this.locks.size) {
+    if (!r.boss && (!r.goals.length || r.solved) && !this.sigilsLeft() && !this.modals.length && !this.locks.size) {
       for (const e of r.exits) if (overlaps(left, top, 8, HEIGHT, e.tx * TS, e.ty * TS, TS, TS)) {
         this.changeRoom(this.data.room + 1);
         break;
@@ -1642,6 +1732,77 @@ export class Game {
       }
     }
   }
+  // Sigils, bullets and chalk circles (see hell.js) ------------------------------
+  sigilsLeft() { return this.room.purge && !this.hellOff ? this.room.sigils.filter(s => s.alive && !s.armour).length : 0; }
+  inSafe(x, y, pad = 0) {
+    for (const c of this.room.safe) if (Math.hypot(x - c.x, y - c.y + 10) < SAFE_R + pad) return c;
+    return null;
+  }
+  shoot(x, y, angle, speed, kind) {
+    if (this.shots.length >= SHOT_CAP || this.inSafe(x, y)) return;
+    this.shots.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, kind, age: 0 });
+  }
+  killSigil(s, word) {
+    if (!s.alive) return;
+    s.alive = false; this.data.flags['sigil:' + this.room.id + ':' + s.i] = true;
+    this.burst(s.x, s.y, P.redL, 22, 2.6); this.burst(s.x, s.y, P.goldL, 12, 1.8);
+    this.pop(s.x, s.y - 12, word, P.goldL); Audio.sfx('slice'); this.shake(4);
+    this.freeze = Math.max(this.freeze, 5);
+    const left = this.sigilsLeft();
+    if (this.room.purge && !s.armour) {
+      if (left) this.pop(s.x, s.y - 22, left + ' LEFT', P.redL);
+      else { this.pop(s.x, s.y - 22, 'EXIT OPEN', P.tealL); Audio.sfx('door'); this.save(); }
+    }
+  }
+  // A room is already mid-volley when you arrive: run every sigil for a few
+  // seconds before the first frame, each from its own point in the cycle.
+  prewarmHell(frames = 300) {
+    const r = this.room;
+    if (this.hellOff || !r.sigils.length) return;
+    for (const s of r.sigils) s.t = Math.random() * (s.every || 60);
+    for (let i = 0; i < frames; i++) this.updateHell(1, true);
+  }
+  updateHell(dt, warm = false) {
+    const r = this.room, p = this.player;
+    if (!r.sigils.length && !this.shots.length) return;
+    if (!warm) for (const c of r.safe) if (c !== r.spawn && !p.dead && Math.hypot(p.x - c.x, p.y - c.y) < SAFE_R - 6 && c.tx != null)
+      this.fileCheckpoint(c);
+    if (this.hellWait > 0) this.hellWait -= dt;
+    const live = warm || (!this.hellOff && this.hellWait <= 0 && !p.dead && !this.locks.size);
+    for (const s of r.sigils) {
+      if (!s.alive) continue;
+      s.pulse += dt;
+      // Every sigil fires all the time, on screen or not.
+      if (live) {
+        const before = this.shots.length;
+        if (firePattern(s, dt, p, (x, y, a, v, kind) => this.shoot(x, y, a, v, kind)) && !warm && Math.abs(p.x - s.x) < 220) Audio.sfx('shoot');
+        for (let i = before; i < this.shots.length; i++) this.shots[i].from = s;
+      }
+      // Touching one kills you, unless you come down on top of it.
+      if (!warm && !this.hellOff && !p.dead && !p.grace && overlaps(p.x - HALF, p.y - HEIGHT, 8, HEIGHT, s.x - 6, s.y - 6, 12, 12)) {
+        if (!s.armour && p.vy > 0 && p.py <= s.y - 4) {
+          this.killSigil(s, 'STOMPED'); p.vy = -4.6; p.grounded = false; p.ride = null; Audio.sfx('stomp');
+        } else this.die();
+      }
+    }
+    // Bullets: walls, lines and chalk circles stop them; the hitbox is the
+    // player's chest, smaller than the sprite, as is customary.
+    for (let i = this.shots.length - 1; i >= 0; i--) {
+      const b = this.shots[i];
+      if (b.dead) { this.shots.splice(i, 1); continue; }
+      const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt; b.age += dt;
+      let gone = b.age > 900 || solid(r, Math.floor(nx / TS), Math.floor(ny / TS)) || ny > r.pixelsH + 8 || ny < -8;
+      if (!gone && this.inSafe(nx, ny)) { gone = true; if (!warm && Math.random() < .3) this.burst(nx, ny, P.goldL, 1, .6); }
+      if (!gone) for (const l of this.lines) if (distToSeg(nx, ny, l.ax, l.ay, l.bx, l.by) < 2.5) {
+        gone = true; this.burst(nx, ny, P.goldL, 2, .9); if (Math.random() < .25) Audio.sfx('block'); break;
+      }
+      if (!warm && !gone && !p.dead && !p.grace && segmentBox(b.x, b.y, nx, ny, p.x - 3, p.y - 12, 6, 10) < Infinity) {
+        this.shots.length = 0; this.die(); return;
+      }
+      if (gone) { this.shots.splice(i, 1); continue; }
+      b.x = nx; b.y = ny;
+    }
+  }
   fireOrb(x, y, angle) {
     const dx = Math.cos(angle), dy = Math.sin(angle);
     this.orbs.push({ x: x + dx * 7, y: y + dy * 7, dx, dy, age: 0 });
@@ -1665,6 +1826,7 @@ export class Game {
         this.orbs.splice(i, 1);
         continue;
       }
+      if (this.inSafe(nx, ny)) { this.burst(nx, ny, P.goldL, 3, .8); this.orbs.splice(i, 1); continue; }
       if (distance < Infinity || o.age > 720) {
         if (distance < Infinity) {
           this.burst(o.x + o.dx * distance, o.y + o.dy * distance, shield ? P.goldL : P.redL, shield ? 9 : 4, 1.6);
@@ -1708,6 +1870,7 @@ export class Game {
       seg.reflect = !!mirror;
       if (!p.dead && !p.grace && segmentBox(x, y, bx, by, p.x - HALF, p.y - HEIGHT, 8, HEIGHT) < Infinity) this.die();
       for (const e of r.enemies) if (e.alive && segmentBox(x, y, bx, by, e.x - 6, e.y - 6, 12, 12) < Infinity) this.killEnemy(e, 'laser');
+      if (!boss) for (const sg of r.sigils) if (sg.alive && segmentBox(x, y, bx, by, sg.x - 7, sg.y - 7, 14, 14) < Infinity) this.killSigil(sg, 'MELTED');
       if (prism) {
         split.add(prism);
         this.beam(bx, by - .015, 0, -1, false, split);
@@ -1737,8 +1900,8 @@ export class Game {
     const left = r.goals.length - ++r.filed;
     if (left === 0) {
       r.solved = true; this.data.flags['solved:' + r.id] = true;
-      this.hint = r.annex ? 'Take the page and leave by the striped exit.' : '';
-      Audio.sfx('qed'); this.stamp(); this.shake(3); this.run(r.solve);
+      this.hint = '';
+      Audio.sfx('qed'); this.stamp(); this.shake(3); this.run(r.solve, null, r.solve ? 'seen:' + r.solve : null);
     } else this.pop(goal.x, goal.y - 12, (r.goals.length - left) + '/' + r.goals.length + ' FILED', P.tealL);
     r.geometry++;
     let opened = false;
@@ -1814,7 +1977,7 @@ export class Game {
         if (u >= 1) this.bossState('guide', 60); break;
       case 'guide':
         b.rails = lerp(42, cx - 20, 1 - (1 - u) ** 3);
-        if (u >= 1) this.bossState('sweep', [0, 184, 151, 124][b.phase]); break;
+        if (u >= 1) this.bossState('sweep', [0, 166, 138, 116][b.phase]); break;
       case 'sweep': {
         const meet = 1 - Math.abs(2 * u - 1); b.rails = lerp(cx - 20, 0, meet);
         this.beam(cx - b.rails, b.y + 11, 0, 1, true); this.beam(cx + b.rails, b.y + 11, 0, 1, true);
@@ -1846,7 +2009,7 @@ export class Game {
         } break;
       case 'slam':
         b.y = lerp(b.fromY, 185, u * u);
-        if (u >= 1) this.bossState('exposed', [0, 210, 168, 132][b.phase]); break;
+        if (u >= 1) this.bossState('exposed', [0, 176, 140, 112][b.phase]); break;
       case 'exposed':
         b.y = lerp(185, 151, Math.min(1, b.age / 12)) + Math.sin(b.age * .075) * 2;
         if (u >= 1) this.bossState('rise', 42); break;
@@ -1865,17 +2028,46 @@ export class Game {
         return;
       }
     }
+    if (b.hp > 0) this.bossHell(dt);
     if (b.hp > 0 && !p.grace && overlaps(p.x - HALF, p.y - HEIGHT, 8, HEIGHT, b.x - 19, b.y - 11, 38, 22)) this.die();
+  }
+  // THE FIFTH's bullet patterns. Each phase adds a layer; drawing a line slows it all.
+  bossHell(dt) {
+    const b = this.boss, p = this.player, ph = b.phase, r = this.room, cx = r.pixelsW / 2;
+    if (this.hellOff || p.grace > 30) return;
+    const tick = every => Math.floor(b.age / every) !== Math.floor((b.age - dt) / every);
+    const at = (x, y) => Math.atan2(p.y - 7 - y, p.x - x);
+    const ring = (x, y, n, v, off = 0) => { for (let i = 0; i < n; i++) this.shoot(x, y, off + i * TAU / n, v, 'ring'); };
+    const fan = (x, y, n, spread, v) => { const a = at(x, y); for (let i = 0; i < n; i++) this.shoot(x, y, a + (n > 1 ? (i / (n - 1) - .5) * spread : 0), v, 'aim'); };
+    b.spin = (b.spin || 0) + dt * (.035 + ph * .012);
+    switch (b.state) {
+      case 'purge': if (b.age <= dt) ring(b.x, b.y, 12 + ph * 4, .8 + ph * .1, b.spin); break;
+      case 'guide': if (tick(10 - ph)) for (let i = 0; i <= ph; i++) this.shoot(b.x, b.y + 6, b.spin + i * TAU / (ph + 1), .8, 'spiral'); break;
+      case 'sweep':
+        if (tick(56 - ph * 8)) fan(b.x, b.y + 10, 3 + ph, .5 + ph * .1, 1.15 + ph * .1);
+        if (ph >= 2 && tick(12 - ph * 2)) this.shoot(24 + Math.random() * (r.pixelsW - 48), 20, Math.PI / 2, .95 + Math.random() * .3, 'rain');
+        break;
+      case 'summon': if (tick(18)) ring(b.x, b.y, 8 + ph * 2, .85, b.spin); break;
+      case 'barrage': if (tick(30 - ph * 4)) ring(b.x, b.y + 8, 10 + ph * 2, .8 + ph * .08, -b.spin); break;
+      case 'aim': if (ph >= 2 && tick(16)) fan(b.x, b.y, 2, .4, 1.4); break;
+      case 'exposed':
+        // The core is open, so the room defends it.
+        if (tick(78 - ph * 10)) for (const x of [24, r.pixelsW - 24]) fan(x, 24, ph, .35, 1.2);
+        if (ph >= 2 && tick(11)) this.shoot(cx, 20, b.spin * 1.7, .75, 'spiral');
+        if (ph >= 3 && tick(11)) this.shoot(cx, 20, b.spin * 1.7 + Math.PI, .75, 'spiral');
+        break;
+      case 'rise': if (ph >= 3 && tick(14)) ring(b.x, b.y, 6, .9, b.spin); break;
+    }
   }
   hitBoss() {
     const b = this.boss; if (b.state !== 'exposed') return;
-    b.hp--; this.data.bossHP = b.hp; this.save();
+    b.hp--; this.data.bossHP = b.hp; this.data.snapCheck = this.snapshot(); this.save();
     this.freeze = 12;
     this.flash('#ffffff', 18);
     this.shake(9);
     Audio.sfx('bossHit');
     this.burst(b.x, b.y, P.gold, 35, 4); this.burst(b.x, b.y, P.redL, 30, 3); this.stamp();
-    this.run('b_hit'); this.orbs.length = 0; this.room.enemies.length = 0;
+    this.run('b_hit'); this.orbs.length = 0; this.shots.length = 0; this.room.enemies.length = 0;
     this.player.grace = 28;
     if (b.hp === 0) {
       this.music(null); Audio.sfx('boom'); this.bossState('defeat', 85);

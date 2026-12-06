@@ -92,8 +92,8 @@ export function initTouch(game) {
     const portrait = innerHeight > innerWidth * 1.05;
     rot.classList.toggle('on', portrait);
     if (portrait && game.mode === 'play' && !game.menu && !game.film) game.openMenu('pause');
-    root.classList.toggle('film', !!game.film || !!game.inIntro);
-    root.classList.toggle('menu', !game.film && (game.mode !== 'play' || !!game.menu));
+    root.classList.toggle('film', !!game.film || !!game.inIntro || !!game.handoff);
+    root.classList.toggle('menu', !game.film && !game.handoff && (game.mode !== 'play' || !!game.menu));
   };
 }
 
@@ -113,6 +113,7 @@ const SWAPS = [
   [/↓ \/ S {3}/g, '▼  '],
   [/takes ↓/g, 'takes ▼'],
   [/^PRESS ANY KEY$/gi, 'TAP TO START'],
+  [/ENTER ▸ NEXT LINE {3}· {3}HOLD X ▸ SKIP ALL/g, 'TAP ▸ NEXT LINE   ·   HOLD SKIP ▸ SKIP ALL'],
   [/Enter: next {3}Hold X: skip/g, 'Tap: next   Hold SKIP: skip'],
 ];
 export function touchText(s) {

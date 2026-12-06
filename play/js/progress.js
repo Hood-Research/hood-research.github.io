@@ -1,5 +1,6 @@
 // Campaign progress and the permanent transcript have different lifetimes.
 import { ROOMS, LEGACY_IDS, MOVED, roomIndex } from './rooms.js';
+import { HELL } from './hell.js';
 
 export const SAVE_VERSION = 2;
 export function readStore(key) {
@@ -20,7 +21,8 @@ export function newSave() {
 }
 function validCheckpoint(id, cp) {
   const def = ROOMS[roomIndex(id)];
-  return cp && Number.isInteger(cp.tx) && Number.isInteger(cp.ty) && ['k','h'].includes(def?.map[cp.ty]?.[cp.tx])
+  const circle = cp && (HELL[id]?.safe || []).some(([x, y]) => x === cp.tx && y === cp.ty);
+  return cp && Number.isInteger(cp.tx) && Number.isInteger(cp.ty) && (circle || ['k','h'].includes(def?.map[cp.ty]?.[cp.tx]))
     ? { tx: cp.tx, ty: cp.ty, x: (cp.tx + .5) * 16, y: (cp.ty + 1) * 16 } : null;
 }
 export function getSave() {
@@ -35,6 +37,10 @@ export function getSave() {
     roomTicks: count(v.roomTicks), eligible: !legacy && v.eligible !== false,
     checkpoint: id === saved ? validCheckpoint(id, v.checkpoint) : null, bossHP: Number.isInteger(v.bossHP) && v.bossHP >= 0 && v.bossHP <= 3 ? v.bossHP : 3 });
   if (v.flags && typeof v.flags === 'object') s.flags = { ...v.flags };
+  // Room snapshots for reverting to the last checkpoint on death.
+  const snap = x => x && x.room === id && x.flags && typeof x.flags === 'object' && Array.isArray(x.dead)
+    ? { room: id, flags: { ...x.flags }, dead: x.dead.filter(Number.isInteger), bossHP: Number.isInteger(x.bossHP) ? x.bossHP : 3 } : null;
+  s.snapStart = snap(v.snapStart); s.snapCheck = snap(v.snapCheck);
   for (const ability of ['line','extend']) s.abilities[ability] =
     Array.isArray(v.abilities) ? v.abilities.includes(ability) : !!v.abilities?.[ability];
   if (ROOMS[room].annex && v.detour?.host === ROOMS[room].annex) {
@@ -49,7 +55,7 @@ export function getProfile(save) {
     lemmas: lemmaList([...(Array.isArray(v.lemmas) ? v.lemmas : []), ...(save?.lemmas || [])]) };
 }
 export function grade(data, total) {
-  const score = 2 * data.lemmas.length / total + (data.deaths === 0 ? 2 : data.deaths <= 8 ? 1.5 : data.deaths <= 20 ? 1 : .5);
+  const score = 2 * data.lemmas.length / total + (data.deaths === 0 ? 2 : data.deaths <= 25 ? 1.5 : data.deaths <= 60 ? 1 : .5);
   if (score >= 3.5) return ['A+', 'The department would like its answer key back.'];
   if (score >= 2.5) return ['A', 'Suitable for framing. Bring your own frame.'];
   if (score >= 1.5) return ['B', 'Accepted. Pencil dents count as working.'];

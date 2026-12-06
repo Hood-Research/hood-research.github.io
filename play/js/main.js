@@ -5,6 +5,7 @@ import { ROOMS, RULER } from './rooms.js';
 import { grade } from './progress.js';
 import { Game, formatTime, splitTime, doorOpen } from './game.js';
 import { initTouch, touchText, touch } from './touch.js';
+import { SAFE_R, charge as sigilCharge } from './hell.js';
 
 let fontRevision = 0;
 document.fonts?.addEventListener('loadingdone', () => fontRevision++);
@@ -496,6 +497,53 @@ function playerSprite(g, p, podFrames) {
   drawStudent(g, studentPose);
   g.restore();
 }
+// Chalk circles: safe ground. Bullets dissolve at the line.
+function safeCircles(g, game, ox) {
+  const t = game.worldTime;
+  for (const c of game.room.safe) {
+    if (c.x < ox - 40 || c.x > ox + W + 40) continue;
+    const cy = c.y - 10, here = game.checkpoint && game.checkpoint.tx === c.tx && game.checkpoint.ty === c.ty;
+    g.globalAlpha = .07; g.fillStyle = here ? P.tealL : P.goldL;
+    g.beginPath(); g.arc(c.x, cy, SAFE_R, 0, TAU); g.fill();
+    g.globalAlpha = here ? .75 : .5;
+    for (let i = 0; i < 28; i++) {
+      const a = i / 28 * TAU + t * .004;
+      rect(g, c.x + Math.cos(a) * SAFE_R - .5, cy + Math.sin(a) * SAFE_R - .5, i % 2 ? 1 : 2, 1, here ? P.tealL : P.goldL);
+    }
+    g.globalAlpha = 1;
+  }
+}
+// Sigils: a turning chalk polygon around a red eye that brightens before a volley.
+function sigils(g, game, ox) {
+  const t = game.worldTime;
+  for (const s of game.room.sigils) {
+    if (!s.alive || s.x < ox - 30 || s.x > ox + W + 30) continue;
+    const k = sigilCharge(s), sides = s.p === 'ring' ? 6 : s.p === 'spiral' ? 5 : s.p === 'aim' ? 3 : 4;
+    const col = s.armour ? P.steel : P.redL, rad = 7 + k * 1.5, spin = s.pulse * (s.p === 'spiral' ? .05 : .015);
+    drawGlow(g, s.x, s.y, s.armour ? P.steelD : P.red, 14 + Math.round(k * 4) * 2, .25 + Math.round(k * 4) * .09);
+    g.strokeStyle = col; g.lineWidth = 1; g.beginPath();
+    for (let i = 0; i <= sides; i++) {
+      const a = spin + i / sides * TAU, x = s.x + Math.cos(a) * rad, y = s.y + Math.sin(a) * rad;
+      if (i) g.lineTo(x, y); else g.moveTo(x, y);
+    }
+    g.stroke();
+    if (s.armour) { g.strokeStyle = P.steelD; g.beginPath(); g.arc(s.x, s.y, rad + 2.5, 0, TAU); g.stroke(); }
+    rect(g, s.x - 2, s.y - 2, 4, 4, '#2a0b14');
+    rect(g, s.x - 1, s.y - 1, 2, 2, k > .6 ? '#ffffff' : P.redL);
+  }
+}
+const SHOT_COL = { ring: '#ff3d7a', spiral: '#b36bff', aim: '#ff3a2a', rain: '#3fd0ff', wall: '#ffa21f' };
+function shots(g, game, ox, oy) {
+  for (const b of game.shots) {
+    if (b.x < ox - 4 || b.x > ox + W + 4 || b.y < oy - 4 || b.y > oy + H + 4) continue;
+    const col = SHOT_COL[b.kind] || P.redL;
+    const x = Math.round(b.x), y = Math.round(b.y);
+    g.globalAlpha = .45; rect(g, Math.round(b.x - b.vx * 4) - 1, Math.round(b.y - b.vy * 4) - 1, 2, 2, col); g.globalAlpha = 1;
+    rect(g, x - 3, y - 2, 6, 4, '#12040c'); rect(g, x - 2, y - 3, 4, 6, '#12040c');
+    rect(g, x - 2, y - 1, 4, 2, col); rect(g, x - 1, y - 2, 2, 4, col);
+    rect(g, x - 1, y - 1, 2, 2, '#ffffff');
+  }
+}
 function world(g, game) {
   const r = game.room, c = game.camera, ox = Math.round(c.x + c.dx), oy = Math.round(c.y + c.dy), p = game.player, t = game.worldTime;
   g.drawImage(r.layers.far, -Math.round(c.x * .2) % W, -Math.round(c.y * .2) % H);
@@ -517,7 +565,7 @@ function world(g, game) {
     rect(g, x + 13, y + 8, 1, 18, P.steel);
     drawGlow(g, x, y + 25, P.teal, 22, .18);
   }
-  fittings(g, game);
+  fittings(g, game); safeCircles(g, game, ox);
   for (let i = 0; i < 22; i++) {
     const x = ox + ((hash(i, 31) * W + t * (.03 + i % 3 * .02) - ox * .3 + W * 10) % W);
     const y = oy + ((hash(i, 57) * H - t * .05 - oy * .18 + H * 10000) % H);
@@ -526,6 +574,7 @@ function world(g, game) {
   plotLines(g, game); plotPoints(g, game);
   if (game.euclid.visible) drawEuclid(g, game.euclid.x, game.euclid.y, t, p.face, game.euclid.mood);
   for (const e of r.enemies) if (e.alive && e.x > ox - 20 && e.x < ox + W + 20) game.drawEnemy(g, e);
+  sigils(g, game, ox);
   instruments(g, game); drawFifth(g, game);
   const amb = game.amb;
   if (amb?.kind === 'dim') { // brown-out: a dark wash that stutters back on
@@ -542,6 +591,7 @@ function world(g, game) {
     }
     playerSprite(g, p, game.podFrames);
   }
+  shots(g, game, ox, oy);
   for (const o of game.orbs) {
     pline(g, o.x - o.dx * 5, o.y - o.dy * 5, o.x, o.y, P.redD, 2);
     drawOrb(g, o, t);
@@ -767,6 +817,10 @@ function overlayMenu(g, game) {
   panel(g, 71, 24, 242, 169, BRASS);
   const titles = { story: 'Story so far', pause: 'Paused', controls: 'Controls', credits: 'Credits', options: 'Options', overwrite: 'Start a new game?' };
   label(g, titles[m], 86, 45, 19, PAPER, UI, 'left', 700); rect(g, 86, 57, 212, 1, RULE);
+  if (m === 'pause') {
+    const room = ROOMS[game.data.room];
+    if (room) label(g, (room.annex ? 'ANNEX ' : 'ROOM ') + room.num + '  ·  ' + room.name.toUpperCase(), 298, 47, 6.7, BRASS, MONO, 'right');
+  }
   if (m === 'pause') label(g, formatTime(game.data.time) + '   ·   ' + game.data.deaths + (game.data.deaths === 1 ? ' DEATH' : ' DEATHS') + '   ·   ' + game.data.lemmas.length + '/' + game.totalLemmas + ' LEMMAS', 86, 64, 6.7, DIM, MONO);
   if (m === 'controls') for (let i = 0; i < CONTROLS.length; i++) {
     const y = 70 + i * 12;
@@ -858,17 +912,40 @@ function drawModal(g, game, m) {
   }
 }
 
+// AXIOM's patch notes and filed lemmas: a slim glass card, top right.
+// Click or tap it to dismiss; the hairline at the bottom is the time it has left.
 function toastUI(g, game) {
-  const toast = game.toasts[0]; if (!toast) return;
-  const w = 168, lemma = toast.kind === 'lemma', color = lemma ? BRASS : P.redL;
-  const u = Math.min(1, toast.age / 13, (toast.life - toast.age) / 16), x = W - w - 6 + (1 - ease.outCubic(u)) * (w + 8);
-  g.font = '400 8.4px ' + UI;
-  const rows = toast.rows || (toast.rows = wrap(g, toast.text.replace(lemma ? /^Lemma:\s*/i : /^AXIOM\s*[▸:]?\s*/i, ''), w - 14));
-  const h = 19 + rows.length * 9;
-  panel(g, x, 6, w, h, color);
-  if (lemma) diamond(g, x + 10, 14, 3, BRASS); else eye(g, x + 11, 14, P.red, .72);
-  label(g, lemma ? 'LEMMA FILED' : 'AXIOM ▸', x + 21, 14, 6.5, color, MONO);
-  for (let i = 0; i < rows.length; i++) label(g, rows[i], x + 8, 25 + i * 9, 8.4, PAPER);
+  const toast = game.toasts[0];
+  if (!toast) { game.toastBox = null; return; }
+  const lemma = toast.kind === 'lemma', accent = lemma ? BRASS : P.red, light = lemma ? P.goldL : P.redL, w = 178;
+  if (!toast.rows) {
+    let body = toast.text.replace(lemma ? /^Lemma:\s*/i : /^AXIOM\s*[▸:]?\s*/i, ''), tag = lemma ? 'FILED' : 'NOTICE';
+    const head = /^([A-Z][A-Z0-9 .]*[A-Z0-9])\s*(?::|·)\s+/.exec(body);
+    if (head && !lemma) { tag = head[1]; body = body.slice(head[0].length); }
+    g.font = '400 8.4px ' + UI; toast.rows = wrap(g, body, w - 22); toast.tag = tag;
+  }
+  const rows = toast.rows, h = 24 + rows.length * 9;
+  const u = clamp(Math.min(toast.age / 12, (toast.life - toast.age) / 12), 0, 1);
+  const x = Math.round(W - w - 6 + (1 - ease.outCubic(u)) * (w + 10)), y = touch.on ? 26 : 6;
+  const m = input.mouse, hover = m.seen !== false && m.x >= x && m.x <= x + w && m.y >= y && m.y <= y + h;
+  game.toastBox = u > .5 ? { x, y, w, h } : null;
+  g.globalAlpha = .93; rect(g, x, y, w, h, '#0a0812'); g.globalAlpha = 1;
+  rect(g, x, y, w, 1, accent + '44'); rect(g, x, y + h - 1, w, 1, '#ffffff10');
+  rect(g, x, y, 2, h, accent);
+  // On arrival AXIOM's card tears for a few frames.
+  if (!lemma && toast.age < 9 && toast.age % 3 !== 2) { rect(g, x - 2, y + 3 + toast.age * 2, w * .6, 2, '#58e1ff55'); rect(g, x + 3, y + 9 + toast.age, 2, h - 12, '#ff3b5c66'); }
+  if (lemma) diamond(g, x + 10, y + 8, 2.5, BRASS); else eye(g, x + 11, y + 8, P.red, .6);
+  label(g, lemma ? 'LEMMA' : 'AXIOM', x + 18, y + 8, 6.6, light, MONO, 'left', 700);
+  g.font = '700 6.6px ' + MONO; const tx = x + 18 + g.measureText(lemma ? 'LEMMA' : 'AXIOM').width + 4;
+  label(g, '· ' + toast.tag, tx, y + 8, 6.6, '#8f8296', MONO);
+  const more = game.toasts.length - 1;
+  if (more) label(g, '+' + more, x + w - 18, y + 8, 6.2, '#8f8296', MONO, 'right');
+  label(g, '✕', x + w - 8, y + 8, 6.6, hover ? PAPER : '#6c6274', MONO, 'center');
+  rect(g, x + 8, y + 14, w - 16, 1, '#ffffff12');
+  for (let i = 0; i < rows.length; i++) label(g, rows[i], x + 9, y + 21 + i * 9, 8.4, PAPER);
+  const left = clamp(1 - toast.age / Math.max(1, toast.life - 12), 0, 1);
+  rect(g, x + 2, y + h - 1, Math.round((w - 2) * left), 1, accent + 'aa');
+  if (hover) { g.globalAlpha = .05; rect(g, x + 2, y, w - 2, h, PAPER); g.globalAlpha = 1; }
 }
 function hud(g, game) {
   const r = game.room, c = game.camera, ox = Math.round(c.x + c.dx), oy = Math.round(c.y + c.dy);
@@ -890,47 +967,41 @@ function hud(g, game) {
     g.globalAlpha = 1;
   }
   const aiming = game.drag || (game.hoverPoint && input.mouse.seen);
-  const ink = game.data.abilities.line, hudWidth = ink ? 109 : 71;
-  rect(g, 6, 6, hudWidth, 15, '#0a1220e8'); rect(g, 6, 6, 2, 15, BRASS);
-  label(g, r.num, 12, 13.5, 7.2, PAPER, MONO);
-  let x = 37;
+  // Top left, no panels: lines left, then the timer, then the clue key; room
+  // status (marks, sigils, the boss) stacks under those only when it applies.
+  const ink = game.data.abilities.line;
+  let y = 8;
   if (ink) {
-    rect(g, 34, 9, 1, 9, RULE);
     for (let i = 0; i < r.ink; i++) {
-      const filled = i < r.ink - game.lines.length;
-      poly(g, [x + 4, 9, x + 7, 15, x + 5, 18, x + 2, 18, x, 15], filled ? P.goldD : '#526273');
-      rect(g, x + 2, 15, 3, 1, filled ? P.goldL : '#1d2a36'); x += 9;
+      const filled = i < r.ink - game.lines.length, x = 8 + i * 11;
+      poly(g, [x + 4, y - 1, x + 9, y + 7, x + 6, y + 11, x + 2, y + 11, x - 1, y + 7], '#05080dcc');
+      poly(g, [x + 4, y, x + 8, y + 7, x + 6, y + 10, x + 2, y + 10, x, y + 7], filled ? P.goldD : '#3d4a58');
+      rect(g, x + 2, y + 6, 2, 3, filled ? P.goldL : '#2a3440');
     }
-    x = 66;
+    y += 17;
   }
-  rect(g, x, 9, 1, 9, RULE); rect(g, x + 6, 11, 5, 5, BRASS);
-  label(g, game.data.lemmas.length + '/' + game.totalLemmas, x + 15, 13.5, 6.7, PAPER, MONO);
-  label(g,'H · clue',10,game.boss || r.goals.length ? 43 : 26,6.7,P.chalkD,MONO);
-  timerUI(g,game,hudWidth+9);
+  if (game.timerOn) { timerUI(g, game, 4, y); y += 10; }
+  label(g, 'H · clue', 8, y, 6.7, P.chalkD, MONO); y += 9;
+  const left = game.sigilsLeft();
   if (r.goals.length) {
-    rect(g,6,23,65,11,'#0a1220e8');
-    label(g,r.goalLabel+' '+r.filed+'/'+r.goals.length,11,28.5,6.8,r.solved ? P.tealL : BRASS,MONO);
+    label(g, r.goalLabel + ' ' + r.filed + '/' + r.goals.length, 8, y, 6.8, r.solved ? P.tealL : BRASS, MONO); y += 9;
   }
+  if (left) { label(g, 'SIGILS LEFT ' + left, 8, y, 6.6, P.redL, MONO); y += 9; }
   if (game.boss && game.boss.state !== 'intro' && game.boss.state !== 'won') {
-    const b = game.boss;
-    rect(g, 6, 25, 89, 13, '#150d1ce8');
-    label(g, 'THE FIFTH', 10, 31, 6.4, P.redL, MONO);
-    for (let i = 0; i < 3; i++) diamond(g, 70 + i * 7, 31, 2, i < b.hp ? P.red : '#4c3446');
-    const cue={guide:'SWEEP · DRAW COVER',aim:'SLAM · MOVE',exposed:'CORE · CUT NOW'}[b.state];
-    if(cue){rect(g,99,25,96,13,'#150d1ce8');label(g,cue,103,31,7,b.state==='exposed'?P.goldL:P.redL,MONO);}
+    const bs = game.boss;
+    y += 2; rect(g, 6, y - 6, 89, 13, '#150d1ce8');
+    label(g, 'THE FIFTH', 10, y, 6.4, P.redL, MONO);
+    for (let i = 0; i < 3; i++) diamond(g, 70 + i * 7, y, 2, i < bs.hp ? P.red : '#4c3446');
+    const cue = { guide: 'SWEEP', aim: 'SLAM', exposed: 'CORE EXPOSED' }[bs.state];
+    if (cue) { rect(g, 99, y - 6, 96, 13, '#150d1ce8'); label(g, cue, 103, y, 7, bs.state === 'exposed' ? P.goldL : P.redL, MONO); }
   }
-  if (game.cardTime > 0 && !game.modals.length && !aiming && !game.clueTime) {
-    const age = 154 - game.cardTime, u = Math.min(1, age / 18, game.cardTime / 24);
-    g.font = '600 10.5px ' + UI;
-    const str = r.num + ' · ' + r.name.toUpperCase(), w = Math.ceil(g.measureText(str).width) + 18;
-    const left = 6 - (1 - ease.outCubic(u)) * w;
-    const y = game.boss || r.goals.length ? 50 : 33;
-    rect(g, left, y, w, 18, '#12202de8');
-    rect(g, left, y, 2, 18, BRASS);
-    label(g, str, left + 8, y + 9, 10.5, PAPER, UI, 'left', 600);
-  }
+  const hint = game.atLockedExit && !game.clueTime ? (game.sigilsLeft() && (r.solved || !r.goals.length) ? 'Exit sealed. Destroy every sigil: cut it with a line, burn it with light, or land on it.' : 'Exit sealed. File the remaining marks. H gives a clue.') : game.nearHatch ? '↓ / S   '+ (r.annexDoor === 'honours' ? 'Enter honours exam (optional)' : 'Enter the closed stacks (optional)') :
+    game.clueTime > 0 ? game.clue : game.hint;
   const bark = game.barks[0];
-  if (bark && !game.modals.length && !aiming && !game.clueTime && !game.chase?.active && !game.boss?.hp) {
+  const bottomBusy = !!hint && !game.modals.length && !game.drag;
+  // Speech goes along the bottom as a subtitle whenever the bottom is free.
+  if (bark && !bottomBusy && !game.modals.length && !game.drag) subtitle(g, game, bark);
+  else if (bark && !game.modals.length && !aiming && !game.clueTime && !game.chase?.active && !game.boss?.hp) {
     const e = bark.who === 'you' || !game.euclid.visible ? game.player : game.euclid;
     g.font = '400 8.8px ' + UI;
     if (!bark.rows || bark.fontKey !== fontRevision) {
@@ -951,8 +1022,6 @@ function hud(g, game) {
     for (let i = 0; i < rows.length; i++) label(g, rows[i], x + 6, y + 8 + i * 10, 8.8, tag && !i ? col : PAPER);
     g.globalAlpha = 1;
   }
-  const hint = game.atLockedExit && !game.clueTime ? 'Exit sealed. File the remaining marks. H gives a clue.' : game.nearHatch ? '↓ / S   '+ (r.annexDoor === 'honours' ? 'Enter honours exam (optional)' : 'Enter the closed stacks (optional)') :
-    game.clueTime > 0 ? game.clue : game.hint;
   if (hint && !game.modals.length && !game.drag) {
     g.font = '400 8.4px ' + UI;
     if (game.hintLayout?.text !== hint || game.hintLayout?.fontKey !== fontRevision) {
@@ -963,6 +1032,36 @@ function hud(g, game) {
     const y = game.chase?.dir === 'up' ? 51 : H - h - 4; rect(g, (W - w) / 2, y, w, h, '#0b1726eb');
     for (let i = 0; i < rows.length; i++) label(g, rows[i], W / 2, y + 7 + i * 9, 8.4, game.clueTime ? P.tealL : P.chalk, UI, 'center');
   }
+}
+// A speech line as a subtitle: the speaker's name in their colour, the words under it.
+function subtitle(g, game, bark) {
+  g.font = '400 8.6px ' + UI;
+  if (!bark.subRows || bark.subKey !== fontRevision) {
+    bark.subRows = wrap(g, bark.text, W - 64); bark.subKey = fontRevision;
+    bark.subW = Math.ceil(Math.max(...bark.subRows.map(v => g.measureText(v).width)));
+  }
+  const name = NAMES[bark.who] || '', col = NAMECOL[bark.who] || P.goldL, rows = bark.subRows;
+  const w = Math.min(W - 14, Math.max(bark.subW, name.length * 4.4) + 18), h = rows.length * 9 + 16;
+  const x = Math.round((W - w) / 2), y = game.chase?.dir === 'up' ? 51 : H - h - 4;
+  g.globalAlpha = clamp(Math.min(bark.age / 5, (bark.life - bark.age) / 12), 0, 1);
+  rect(g, x, y, w, h, '#0b1726eb'); rect(g, x, y, w, 1, col + '66');
+  label(g, name, W / 2, y + 6, 6.4, col, MONO, 'center', 700);
+  for (let i = 0; i < rows.length; i++) label(g, rows[i], W / 2, y + 15 + i * 9, 8.6, PAPER, UI, 'center');
+  g.globalAlpha = 1;
+}
+// The last room's unfinished lines, read over the black between rooms.
+function handoffUI(g, game) {
+  const b = game.barks[0], col = NAMECOL[b.who] || P.goldL;
+  g.font = '400 10px ' + UI;
+  const rows = wrap(g, b.text, 300), h = rows.length * 13 + 30, y = Math.round((H - h) / 2) - 6;
+  const a = Math.min(1, b.age / 6, (b.life - b.age) / 10);
+  g.globalAlpha = Math.max(0, a);
+  label(g, NAMES[b.who] || '', W / 2, y + 6, 7.5, col, UI, 'center');
+  rect(g, W / 2 - 14, y + 13, 28, 1, col);
+  for (let i = 0; i < rows.length; i++) label(g, rows[i], W / 2, y + 24 + i * 13, 10, PAPER, UI, 'center');
+  g.globalAlpha = 1;
+  const more = game.barks.length > 1 ? '   ·   ' + (game.barks.length - 1) + ' MORE' : '';
+  label(g, 'ENTER ▸ NEXT LINE   ·   HOLD X ▸ SKIP ALL' + more, W / 2, H - 14, 6.5, '#7d8aa3', MONO, 'center');
 }
 function stampUI(g, game) {
   const s = game.stamps[game.stamps.length - 1]; if (!s) return;
@@ -1007,10 +1106,10 @@ function pointerUI(g, game) {
   rect(g, x, y, 1, 1, col);
   if (game.drag?.error) label(g, game.drag.error, clamp(x, 34, W - 34), clamp(y + 12, 8, H - 6), 6.2, P.redL, MONO, 'center');
 }
-function timerUI(g, game, x) {
+function timerUI(g, game, x, y = 13.5) {
   if (!game.timerOn) return;
   const ticks = game.practiceId ? game.data.roomTicks : Math.round(game.data.time * 60);
-  label(g,(game.practiceId ? 'ROOM ' : 'IGT ') + splitTime(ticks),x+4,13.5,6.4,P.tealL,MONO);
+  label(g,(game.practiceId ? 'ROOM ' : 'IGT ') + splitTime(ticks),x+4,y,6.4,P.tealL,MONO);
 }
 function sceneUI(g, game) {
   timerUI(g,game,6);
@@ -1131,6 +1230,7 @@ function render() {
     rect(screen, 0, 0, W, H, '#060913');
     screen.globalAlpha = 1;
   }
+  if (game.handoff && game.barks[0]) handoffUI(screen, game);
   if (game.menu) overlayMenu(screen, game);
   if (game.debug && game.mode === 'play') {
     const p = game.player, x = Math.round(p.x), y = Math.round(p.y);

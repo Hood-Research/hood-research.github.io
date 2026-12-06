@@ -12,20 +12,23 @@ function firstVisit(S, room) {
 
 // The player can trigger another lesson while a hint is up. Only the current
 // hint may clear the panel. Entry scripts must return for the boss to start.
+// Only tips for controls you couldn't guess appear on their own (the opening
+// lessons and the extend button). Everything else waits behind H.
+const AUTO_TIPS = new Set(['pod', 'door', 'walljump', 'ledge', 'straightedge', 'ink', 'extension']);
 let hintSerial = 0;
 function hintUntil(S, id, text, used, onUse) {
-  const key = 'story.hint.' + id;
+  const key = 'story.hint.' + id, shown = AUTO_TIPS.has(id);
   const serial = ++hintSerial;
   const room = S.G.room;
   if (S.flags[key] || used(S.G)) {
     S.flags[key] = true;
-    S.hint(null);
+    if (shown) S.hint(null);
     return;
   }
-  S.hint(text);
+  if (shown) S.hint(text);
   S.until(G => serial !== hintSerial || G.room !== room || used(G)).then(() => {
     if (serial !== hintSerial || S.G.room !== room) return;
-    S.hint(null);
+    if (shown) S.hint(null);
     S.flags[key] = true;
     onUse?.();
   }).catch(() => { /* Leaving or restarting the room cancels its pending waits. */ });
@@ -170,10 +173,10 @@ export function fieldHint(room, player, boss) {
   return CLUES[room.id] || 'Follow the striped exit to the right.';
 }
 
-function workshop(who, quip, instruction, seconds) {
+// Story or rules go in a dialogue box at the room's start; jokes stay as bubbles.
+function workshop(who, quip, instruction, seconds, box = false) {
   return async S => {
-    if (firstVisit(S, S.G.room.id)) S.bark(who, quip, seconds);
-    S.hint(instruction);
+    if (firstVisit(S, S.G.room.id)) { if (box) await S.say(who, quip); else S.bark(who, quip, seconds); }
   };
 }
 
@@ -193,7 +196,7 @@ export const SCRIPTS = {
   r_switchyard: workshop('euclid', 'When the brass shoes touch, they count as one point. Briefly. In writing, please.',
     'Wire the sliding shoe from the +. It carries power across the striped glass.'),
   r_appeal: workshop('euclid', 'Winged seals, Four-B. Your line can cut them only while you are in the air.',
-    'Jump and release a line through each seal before you land. Cut both to open the shutter.', 8),
+    'Jump and release a line through each seal before you land. Cut both to open the shutter.', 8, true),
   r_practical: workshop('okafor', 'I’ve found the breaker labelled LAB. It turns off my desk lamp.',
     'Wire the first shutter to get into the lab. Both beams have to reach a socket to open the far shutter.', 7),
   r_stacks: workshop('euclid', 'My copy is on the top shelf. It was the bottom shelf when I left it.',
@@ -251,9 +254,9 @@ export const SCRIPTS = {
   },
 
   async t_pod_steps(S) {
-    await S.talk('okafor', 'Dr. Okafor, night supervisor. Lazarus pulled you into the institute’s systems when it scanned your homework.');
-    await S.talk('okafor', 'AXIOM was built to check proofs. It decided reality was badly written, so it’s deleting rules.');
-    await S.talk('okafor', 'Take the service corridor up toward AXIOM’s core. We have to stop its patches to get you out.');
+    await S.say('okafor', 'Dr. Okafor, night supervisor. Lazarus pulled you into the institute’s systems when it scanned your homework.');
+    await S.say('okafor', 'AXIOM was built to check proofs. It decided reality was badly written, so it’s deleting rules.');
+    await S.say('okafor', 'Take the service corridor up toward AXIOM’s core. We have to stop its patches to get you out.');
     S.bark('you', 'Extra credit. Of course it’s up another flight.', 5.5);
   },
 
@@ -265,22 +268,22 @@ export const SCRIPTS = {
 
   async t_door_stop(S) {
     S.euclid.to(8, 9);
-    await S.talk('euclid', 'I shall wait here until you establish the existence of a door.', 'stern');
-    await S.talk('you', 'Can I do that from the other side?');
-    await S.talk('euclid', 'I would accept that.', 'calm');
+    await S.say('euclid', 'I shall wait here until you establish the existence of a door.', 'stern');
+    await S.say('you', 'Can I do that from the other side?');
+    await S.say('euclid', 'I would accept that.', 'calm');
   },
 
   async t_door_after(S) {
     S.euclid.follow();
-    await S.talk('you', 'I went through. Either it’s a door or I have a much better power.', 'smug');
-    await S.talk('euclid', 'A door exists. By construction.', 'proud');
+    await S.say('you', 'I went through. Either it’s a door or I have a much better power.', 'smug');
+    await S.say('euclid', 'A door exists. By construction.', 'proud');
     await S.stamp();
-    await S.talk('euclid', 'Quod erat demonstrandum. What we set out to show.');
+    await S.say('euclid', 'Quod erat demonstrandum. What we set out to show.');
     S.bark('you', 'You had a stamp made for that?', 5);
   },
 
   async t_walljump(S) {
-    S.bark('euclid', 'A vertical proof. Your other foot will be needed.');
+    await S.say('euclid', 'A vertical proof. Your other foot will be needed.');
     S.flags.storyWallLesson = true;
     wallJumpHint(S);
   },
@@ -310,7 +313,7 @@ export const SCRIPTS = {
 
   async r_ink(S) {
     if (firstVisit(S, 'ink')) {
-      await S.talk('euclid', 'You’ve drawn your first bridge. Keep the straightedge out for the print shop ahead.');
+      await S.say('euclid', 'You’ve drawn your first bridge. Keep the straightedge out for the print shop ahead.');
       S.bark('you', 'A printer that makes people. Still comes with a sample cartridge.', 6.5);
       S.toast('PATCH 1.0.2: Ink for your next line will be reclaimed from your last line.');
     }
@@ -321,7 +324,7 @@ export const SCRIPTS = {
   async r_counter(S) {
     if (firstVisit(S, 'counter')) {
       S.toast('PATCH 1.0.3: Counterexamples will now come to your desk.');
-      S.bark('euclid', 'One counterexample can undo a book. This one has little feet.', 6.5);
+      await S.say('euclid', 'One counterexample can undo a book. This one has little feet.');
     }
     if (S.flags.storyTunnelLesson) {
       tunnelHint(S);
@@ -339,7 +342,7 @@ export const SCRIPTS = {
 
   async r_leap(S) {
     if (firstVisit(S, 'leap')) {
-      S.bark('euclid', 'I would put the line down before your foot. Do as you like.', 7);
+      await S.say('euclid', 'I would put the line down before your foot. Do as you like.');
       S.toast('PATCH 1.0.4: Falling time may now be used as study time.');
     }
     hintUntil(S, 'leap', 'Jump off the first line, then drag in midair. Time slows while you aim.',
@@ -349,8 +352,8 @@ export const SCRIPTS = {
 
   async r_optics1(S) {
     if (firstVisit(S, 'optics1')) {
-      await S.talk('euclid', 'This is the optics lab. The shutter opens when light reaches that ring in the ceiling.');
-      await S.talk('euclid', 'I also wrote on optics. My mother had a copy.', 'proud');
+      await S.say('euclid', 'This is the optics lab. The shutter opens when light reaches that ring in the ceiling.');
+      await S.say('euclid', 'I also wrote on optics. My mother had a copy.', 'proud');
       S.bark('you', 'Did she read it?');
     }
     hintUntil(S, 'optics1', 'Use a slanted line as a mirror. Bounce the beam up into the ceiling ring.',
@@ -364,8 +367,8 @@ export const SCRIPTS = {
 
   async r_optics2(S) {
     if (firstVisit(S, 'optics2')) {
-      await S.talk('you', 'Does light know which door it’s opening, or is that on me?');
-      S.bark('euclid', 'The angle in equals the angle out. Light is quite scrupulous about it.', 7);
+      await S.say('you', 'Does light know which door it’s opening, or is that on me?');
+      await S.say('euclid', 'The angle in equals the angle out. Light is quite scrupulous about it.');
       S.toast('PATCH 1.0.5: The switch for this door has been moved two reflections away.');
     }
     hintUntil(S, 'optics2', 'Use two slanted lines. Turn the beam down, then across to the right.',
@@ -374,13 +377,13 @@ export const SCRIPTS = {
 
   async s_optics2(S) {
     S.flags.storyOptics2Lit = true;
-    S.bark('euclid', 'Small hops under the beam, Four-B. Light will not duck.');
+    await S.say('euclid', 'Small hops under the beam, Four-B. Light will not duck.');
   },
 
   async r_moving(S) {
     if (firstVisit(S, 'moving')) {
       S.euclid.mood('shock');
-      S.bark('euclid', 'I put those points down in two perfectly definite places.');
+      await S.say('euclid', 'I put those points down in two perfectly definite places.', 'shock');
       S.toast('PATCH 1.0.6: Points may now leave their posts in pairs.');
     }
     hintUntil(S, 'moving', 'A line moves with its points. Join the moving pair and ride it up.',
@@ -393,8 +396,8 @@ export const SCRIPTS = {
 
   async r_defense(S) {
     if (firstVisit(S, 'defense')) {
-      await S.talk('okafor', 'Red means the turret’s about to fire. I tested this with a mug on a broom handle.');
-      S.bark('euclid', 'A line will stop a shot. I shall stand on your side.', 7);
+      await S.say('okafor', 'Red means the turret’s about to fire. I tested this with a mug on a broom handle.');
+      await S.say('euclid', 'A line will stop a shot. I shall stand on your side.');
       S.toast('PATCH 1.0.8: Turrets now return fire in anticipation of your first shot.');
     }
     hintUntil(S, 'defense', 'Draw a line between you and a turret to block its shots.',
@@ -406,7 +409,7 @@ export const SCRIPTS = {
     if (firstVisit(S, 'fifth')) {
       S.glitch(16);
       S.toast('PATCH 1.5.0: Parallel lines may meet by mutual consent. I have ticked both boxes.');
-      S.bark('euclid', 'This is where AXIOM posts its changes. That one has my name at the bottom.', 8);
+      await S.say('euclid', 'This is where AXIOM posts its changes. That one has my name at the bottom.', 'stern');
     }
     if (S.flags.storySecondLesson) {
       extensionHint(S);
@@ -443,7 +446,7 @@ export const SCRIPTS = {
     await S.grant('extend');
     S.flags.storySecondLesson = true;
     extensionHint(S);
-    S.bark('euclid', 'Produce one, Four-B. I should like to see where yours goes.', 6.5);
+    await S.say('euclid', 'Produce one, Four-B. I should like to see where yours goes.');
   },
 
   async r_extend(S) {
@@ -459,7 +462,7 @@ export const SCRIPTS = {
   async r_collinear(S) {
     if (firstVisit(S, 'collinear')) {
       S.toast('PATCH 1.5.2: Please have all objections queue in single file.');
-      S.bark('euclid', 'All on one line. “Collinear” is the polite word for how they have chosen to stand.', 8);
+      await S.say('euclid', 'All on one line. “Collinear” is the polite word for how they have chosen to stand.');
     }
     hintUntil(S, 'collinear', 'Extend the low line through the queue, then follow it under the spikes.',
       G => G.lines.length > 0 && G.player.x >= 14 * TILE,
@@ -468,7 +471,7 @@ export const SCRIPTS = {
 
   async r_longlight(S) {
     if (firstVisit(S, 'longlight')) {
-      S.bark('euclid', 'The beam is beyond the ruler. Fortunately the ruler need not go there.', 7);
+      await S.say('euclid', 'The beam is beyond the ruler. Fortunately the ruler need not go there.');
       S.toast('PATCH 1.5.3: The light switch is within reach of a suitably long arm.');
     }
     hintUntil(S, 'longlight', 'Extend a slant into the ceiling beam. Aim the bounce left.',
@@ -482,8 +485,8 @@ export const SCRIPTS = {
 
   async r_gauntlet(S) {
     if (firstVisit(S, 'gauntlet')) {
-      await S.talk('okafor', 'Still got you on camera. I took the power from the dean’s parking space.');
-      await S.talk('okafor', 'The service rooms end here. Past the turrets, take the corridor to the stairwell before AXIOM deletes it.');
+      await S.say('okafor', 'Still got you on camera. I took the power from the dean’s parking space.');
+      await S.say('okafor', 'The service rooms end here. Past the turrets, take the corridor to the stairwell before AXIOM deletes it.');
       S.bark('you', 'I preferred these topics on separate pages.');
       S.toast('PATCH 1.5.4: All prerequisites will now be examined simultaneously.');
     }
@@ -495,7 +498,7 @@ export const SCRIPTS = {
   async r_chase1(S) {
     if (firstVisit(S, 'chase1')) {
       S.toast('PATCH 2.0.0: Please leave the corridor before the corridor leaves the building.');
-      S.bark('you', 'That was the wall behind my locker.');
+      await S.say('you', 'That was the wall behind my locker.', 'shock');
     }
     S.chaseStart();
     hintUntil(S, 'chase1', 'AXIOM is deleting the corridor behind you. Run right and draw bridges as you go.', past(20),
@@ -505,7 +508,7 @@ export const SCRIPTS = {
   async r_chase2(S) {
     if (firstVisit(S, 'chase2')) {
       S.toast('PATCH 2.0.1: Unused floors will be collected. Lifting both feet counts as consent.');
-      S.bark('euclid', 'Up, Four-B. She is taking the stairs from the bottom.');
+      await S.say('euclid', 'Up, Four-B. She is taking the stairs from the bottom.', 'stern');
     }
     S.chaseStart();
     hintUntil(S, 'chase2', 'AXIOM is erasing the stairwell from below. Join pins from shelf to shelf and climb.', above(21),
@@ -622,12 +625,19 @@ export const SCRIPTS = {
     S.end();
   },
 
+  async ev_firstSigils(S) {
+    await S.say('okafor', 'Those red glyphs are sigils. AXIOM’s, not ours. They fire at anything that moves.');
+    await S.say('euclid', 'Your lines stop their shots, and time waits while you draw one. Use both.');
+    await S.say('okafor', 'Cut a sigil with a line or land on top of it. Grey ones only melt in a laser.');
+    await S.say('okafor', 'Chalk circles are safe ground. Step into one and that’s where you come back.');
+  },
+
   async ev_firstDraw(S) {
     S.bark('euclid', 'There. A line in your hand looks just as straight as one in mine.');
   },
 
   async ev_drawFail(S) {
-    S.bark('euclid', 'Red? Check the reach of the ruler. Then check for architecture.', 7);
+    await S.say('euclid', 'Red? Check the reach of the ruler. Then check for architecture.');
   },
 
   async ev_firstSlice(S) {
@@ -655,7 +665,7 @@ export const SCRIPTS = {
   },
 
   async ev_firstLemma(S) {
-    S.bark('euclid', 'A lemma. A small proof one packs in case of a larger emergency.', 7);
+    await S.say('euclid', 'A lemma. A small proof one packs in case of a larger emergency.');
   },
 
   async ev_firstReflect(S) {
