@@ -10,7 +10,7 @@
 //   a  airborne exam seal     *  upwards beam splitter
 //   A B C E F G H I J K M N O  construction points (drawn with Greek labels)
 // ============================================================
-import { WORKSHOPS } from './workshops.js?v=v0.7.9';
+import { WORKSHOPS } from './workshops.js?v=v0.7.10';
 
 const original = [
   // ---------------------------------------------------------------- 0

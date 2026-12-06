@@ -13,6 +13,25 @@
 #aurora{position:absolute;inset:0;width:100%;height:100%}
 #field{z-index:1}
 .hero-inner,.coords,.hint{z-index:3}
+/* game spotlight: the first thing on the page */
+.spot{position:relative;min-height:100vh;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr);align-items:center;gap:56px;padding:120px 40px 70px;overflow:hidden}
+.spot::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 60% 55% at 70% 50%,rgba(255,207,122,.13),transparent 70%),radial-gradient(ellipse 45% 50% at 15% 80%,rgba(199,155,255,.10),transparent 70%)}
+.spot>*{position:relative;z-index:1}
+.spot h2{font-family:var(--serif);font-weight:400;font-size:clamp(76px,10vw,180px);line-height:.84;letter-spacing:-.035em;margin:24px 0 28px}
+.spot h2 em{font-style:italic;background:linear-gradient(100deg,var(--c1) 0%,var(--c2) 45%,var(--c3) 90%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.08em}
+.spot p{max-width:460px;font-size:17px;line-height:1.55;color:var(--mute)}
+.spot p b{color:var(--fg);font-weight:500}
+.spot .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.spot .btn.primary{font-size:17px;padding:19px 32px}
+.screen{position:relative;aspect-ratio:16/9;border-radius:22px;overflow:hidden;border:1px solid var(--line2);background:#0b1420;box-shadow:0 40px 120px -30px rgba(255,207,122,.35),0 0 0 8px rgba(255,255,255,.03);transition:transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .6s}
+.screen:hover{transform:translateY(-6px) scale(1.01);box-shadow:0 50px 140px -30px rgba(255,207,122,.55),0 0 0 8px rgba(255,255,255,.05)}
+.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.screen>a{position:absolute;inset:0;z-index:2}
+.screen .tag{position:absolute;z-index:3;pointer-events:none;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:#fff;background:#000b;padding:8px 12px;border-radius:99px}
+.screen .tag.live{right:18px;top:16px;color:#8dffb4}
+.screen .tag.go{right:18px;bottom:16px;background:var(--fg);color:#000;font-weight:500;transition:background .3s}
+.screen:hover .tag.go{background:var(--c3)}
+@media(max-width:900px){.spot{grid-template-columns:1fr;gap:34px;padding:96px 20px 60px;min-height:auto}.spot h2{font-size:clamp(64px,17vw,110px);margin:18px 0 20px}.screen{order:-1;border-radius:16px}.screen .tag{font-size:9px;padding:6px 9px;letter-spacing:.14em}.screen .tag.live{right:10px;top:10px}.screen .tag.go{right:10px;bottom:10px}}
 .hero .scrollcue{position:absolute;left:50%;bottom:28px;z-index:3;width:22px;height:36px;border:1px solid var(--line2);border-radius:12px;translate:-50% 0}
 .hero .scrollcue::after{content:"";position:absolute;left:50%;top:7px;width:2px;height:7px;margin-left:-1px;border-radius:2px;background:var(--fg);animation:cue 1.6s infinite}
 @keyframes cue{to{transform:translateY(12px);opacity:0}}
@@ -129,7 +148,22 @@ footer > *:not(#life-bg){position:relative;z-index:1}
   <div class="navcta"><a class="pill ghost" href="play/">Play our game</a><a class="pill" href="#join">Join HRI</a></div>
 </nav>
 
-<header class="hero" data-cursor="CLICK">
+<section class="spot" id="play" data-cursor="PLAY">
+  <div>
+    <div class="eyebrow rv">Q.E.D. · Quite Easily Destroyed · new</div>
+    <h2 class="rv d1">Play our <em>game.</em></h2>
+    <p class="rv d2">An AI at the Institute read Gödel and started deleting the rules of geometry. Draw lines, bend light and argue your way out. <b>Free in your browser, about 40 minutes, on a computer or your phone.</b></p>
+    <div class="ctas rv d3"><a class="btn primary" href="play/">▶&nbsp; Play now <span class="arr">→</span></a><a class="btn" href="#hri">About the Institute ↓</a></div>
+  </div>
+  <div class="screen rv d1">
+    <iframe src="play/" title="Q.E.D. title screen, running live" tabindex="-1" aria-hidden="true" scrolling="no"></iframe>
+    <a href="play/" aria-label="Play Q.E.D."></a>
+    <span class="tag live">● LIVE · TITLE SCREEN</span>
+    <span class="tag go">CLICK TO PLAY ▶</span>
+  </div>
+</section>
+
+<header class="hero" id="hri" data-cursor="CLICK">
   <canvas id="aurora"></canvas>
   <canvas id="field"></canvas>
   <div class="coords">43.6629° N<br>79.3957° W<br>ST. GEORGE CAMPUS</div>

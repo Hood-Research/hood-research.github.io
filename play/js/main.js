@@ -1,11 +1,12 @@
 // Q.E.D. · pixel stage, full-resolution lettering, and browser entry point.
-import { W, H, TS, clamp, lerp, ease, hash, input, bindCanvas, pollPad, releaseKeys, endFrameInput, Audio } from './engine.js?v=v0.7.9';
-import { P, mk, pline, dashLine, drawGlow, drawStudent, drawEuclid, drawOrb, portrait, NAMECOL, NAMES } from './art.js?v=v0.7.9';
-import { ROOMS, RULER } from './rooms.js?v=v0.7.9';
-import { grade } from './progress.js?v=v0.7.9';
-import { Game, formatTime, splitTime, doorOpen } from './game.js?v=v0.7.9';
-import { initTouch, touchText, touch } from './touch.js?v=v0.7.9';
-import { SAFE_R, charge as sigilCharge } from './hell.js?v=v0.7.9';
+import { W, H, TS, clamp, lerp, ease, hash, input, bindCanvas, pollPad, releaseKeys, endFrameInput, Audio } from './engine.js?v=v0.7.10';
+import { P, mk, pline, dashLine, drawGlow, drawStudent, drawEuclid, drawOrb, portrait, NAMECOL, NAMES } from './art.js?v=v0.7.10';
+import { ROOMS, RULER } from './rooms.js?v=v0.7.10';
+import { VERSION } from './version.js?v=v0.7.10';
+import { grade } from './progress.js?v=v0.7.10';
+import { Game, formatTime, splitTime, doorOpen } from './game.js?v=v0.7.10';
+import { initTouch, touchText, touch } from './touch.js?v=v0.7.10';
+import { SAFE_R, charge as sigilCharge } from './hell.js?v=v0.7.10';
 
 let fontRevision = 0;
 document.fonts?.addEventListener('loadingdone', () => fontRevision++);
@@ -780,6 +781,7 @@ function titleUI(g, game) {
     rect(g, 24, 148, 127, 20, '#d5b378'); rect(g, 25, 149, 125, 1, '#fbe0a7');
     diamond(g, 36, 158, 2, BG); label(g, 'PRESS ANY KEY', 47, 158, 8.5, BG, MONO);
   }
+  label(g, VERSION, 24, 203, 6, '#62746f', MONO);
   label(g, 'Α', 207, 175, 8, '#cdc7a4', UI); label(g, 'Β', 354, 183, 8, '#cdc7a4', UI);
 }
 const CONTROLS = [
