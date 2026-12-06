@@ -1,7 +1,7 @@
 // ============================================================
 //  Q.E.D. — procedural pixel art
 // ============================================================
-import { TS, W, H, hash, clamp } from './engine.js';
+import { TS, W, H, hash, clamp } from './engine.js?v=v0.7.9';
 const hashXY = hash;
 
 export const P = {

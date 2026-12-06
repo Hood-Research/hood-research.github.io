@@ -4,8 +4,8 @@
 //  its lines one at a time. Lines hold for as long as they take to read
 //  (readFrames); Enter/click moves on early, holding X/Tab skips the film.
 // ============================================================
-import { W, H, clamp, lerp, hash, Audio, readFrames } from './engine.js';
-import { P, drawGlow, drawStudent, drawEuclid, pline, dashLine, portrait, NAMES, NAMECOL, VOICE } from './art.js';
+import { W, H, clamp, lerp, hash, Audio, readFrames } from './engine.js?v=v0.7.9';
+import { P, drawGlow, drawStudent, drawEuclid, pline, dashLine, portrait, NAMES, NAMECOL, VOICE } from './art.js?v=v0.7.9';
 
 const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };

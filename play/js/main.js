@@ -1,11 +1,11 @@
 // Q.E.D. · pixel stage, full-resolution lettering, and browser entry point.
-import { W, H, TS, clamp, lerp, ease, hash, input, bindCanvas, pollPad, releaseKeys, endFrameInput, Audio } from './engine.js';
-import { P, mk, pline, dashLine, drawGlow, drawStudent, drawEuclid, drawOrb, portrait, NAMECOL, NAMES } from './art.js';
-import { ROOMS, RULER } from './rooms.js';
-import { grade } from './progress.js';
-import { Game, formatTime, splitTime, doorOpen } from './game.js';
-import { initTouch, touchText, touch } from './touch.js';
-import { SAFE_R, charge as sigilCharge } from './hell.js';
+import { W, H, TS, clamp, lerp, ease, hash, input, bindCanvas, pollPad, releaseKeys, endFrameInput, Audio } from './engine.js?v=v0.7.9';
+import { P, mk, pline, dashLine, drawGlow, drawStudent, drawEuclid, drawOrb, portrait, NAMECOL, NAMES } from './art.js?v=v0.7.9';
+import { ROOMS, RULER } from './rooms.js?v=v0.7.9';
+import { grade } from './progress.js?v=v0.7.9';
+import { Game, formatTime, splitTime, doorOpen } from './game.js?v=v0.7.9';
+import { initTouch, touchText, touch } from './touch.js?v=v0.7.9';
+import { SAFE_R, charge as sigilCharge } from './hell.js?v=v0.7.9';
 
 let fontRevision = 0;
 document.fonts?.addEventListener('loadingdone', () => fontRevision++);
