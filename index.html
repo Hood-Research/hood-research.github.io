@@ -1,79 +1,655 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Hood Research Institute is a student-led mathematics and theoretical physics group at the University of Toronto.">
-    <title>Hood Research - Mathematics &amp; Physics Research Club</title>
-    <link rel="stylesheet" href="css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hood Research Institute</title>
+<meta name="description" content="A student research institute at the University of Toronto for pure mathematics and mathematical physics.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+#aurora{position:absolute;inset:0;width:100%;height:100%}
+#field{z-index:1}
+.hero-inner,.coords,.hint{z-index:3}
+.hero .scrollcue{position:absolute;left:50%;bottom:28px;z-index:3;width:22px;height:36px;border:1px solid var(--line2);border-radius:12px;translate:-50% 0}
+.hero .scrollcue::after{content:"";position:absolute;left:50%;top:7px;width:2px;height:7px;margin-left:-1px;border-radius:2px;background:var(--fg);animation:cue 1.6s infinite}
+@keyframes cue{to{transform:translateY(12px);opacity:0}}
+
+.shape{position:relative;height:110vh;padding:0!important;overflow:hidden;display:flex;align-items:center}
+.shape canvas{position:absolute;inset:0;width:100%;height:100%}
+.shape .sov{position:relative;z-index:2;padding:0 40px;pointer-events:none;max-width:900px}
+.shape h2{font-family:var(--serif);font-weight:400;font-size:clamp(56px,9vw,150px);line-height:.9;letter-spacing:-.03em;text-shadow:0 0 60px #000}
+.shape h2 em{font-style:italic;background:linear-gradient(100deg,var(--c1),var(--c2),var(--c3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.shape .scap{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--mute);margin-top:30px}
+.shape .sdata{position:absolute;right:40px;bottom:40px;z-index:2;font-family:var(--mono);font-size:10px;line-height:2;color:var(--dim);text-align:right;letter-spacing:.12em}
+.shape::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,var(--bg) 0%,transparent 55%),linear-gradient(to bottom,var(--bg),transparent 15%,transparent 85%,var(--bg))}
+.chapter{position:relative}
+.bignum{position:absolute;left:50%;top:50%;translate:0 0;transform:translate(-50%,-50%);font-family:var(--serif);font-size:42vw;line-height:1;color:transparent;-webkit-text-stroke:1px rgba(199,155,255,.08);pointer-events:none;z-index:-1;white-space:nowrap;user-select:none}
+.chapter > *:not(.bignum){position:relative;z-index:1}
+footer{position:relative;overflow:hidden}
+#life-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.6}
+footer > *:not(#life-bg){position:relative;z-index:1}
+/* gallery: pinned horizontal rail */
+#gallery{padding:0;position:relative}
+#gallery .pin{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+#gallery .ghead{display:flex;justify-content:space-between;align-items:flex-end;padding:0 40px 30px}
+#gallery .ghead h2{font-family:var(--serif);font-weight:400;font-size:clamp(48px,6vw,96px);line-height:.9;letter-spacing:-.03em}
+#gallery .ghead h2 em{font-style:italic;color:var(--c2)}
+#gallery .gcount{font-family:var(--mono);font-size:12px;color:var(--mute);letter-spacing:.2em;text-align:right}
+#gallery .gcount b{display:block;font-family:var(--serif);font-size:64px;color:var(--fg);font-weight:400;letter-spacing:0}
+.rail{display:flex;gap:28px;padding:0 40px;will-change:transform}
+.art{scale:calc(1 - var(--vel,0)*.07);transition-property:transform,scale;position:relative;flex:0 0 min(68vw,980px);height:64vh;border-radius:26px;overflow:hidden;border:1px solid var(--line2);background:#000}
+.art canvas{position:absolute;inset:0;width:100%;height:100%;transition:filter .3s}
+.art .ov{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.85),transparent 45%),linear-gradient(to bottom,rgba(0,0,0,.5),transparent 25%)}
+.art .info{position:absolute;left:30px;right:30px;bottom:26px;z-index:4;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;gap:30px}
+.art .info h4{font-family:var(--serif);font-weight:400;font-size:clamp(36px,3.6vw,60px);line-height:.95;letter-spacing:-.02em}
+.art .info p{font-size:14px;color:#c9ccd3;max-width:420px;margin-top:10px;line-height:1.5}
+.art .eqn{font-family:var(--serif);font-style:italic;font-size:22px;color:var(--c3);white-space:nowrap;text-shadow:0 0 20px rgba(255,207,122,.5)}
+.art .idx{position:absolute;top:22px;left:30px;z-index:4;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:rgba(255,255,255,.7)}
+.art .live{position:absolute;top:22px;right:30px;z-index:4;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:#8dffb4}
+.art .live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#8dffb4;margin-right:8px;box-shadow:0 0 10px #8dffb4;animation:pulse 1.4s infinite}
+.art .try{position:absolute;top:50%;left:50%;translate:-50% -50%;z-index:4;font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:#fff;padding:10px 16px;border:1px solid rgba(255,255,255,.4);border-radius:99px;backdrop-filter:blur(6px);pointer-events:none;transition:opacity .4s}
+.art:hover .try{opacity:0}
+.art::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.14),transparent 60%);mix-blend-mode:screen}
+.art::after{content:"";position:absolute;inset:18px;z-index:5;pointer-events:none;opacity:0;scale:1.06;transition:opacity .35s,scale .5s cubic-bezier(.2,.9,.2,1.3);--b:rgba(141,255,180,.85);background:linear-gradient(var(--b),var(--b)) top left/28px 2px,linear-gradient(var(--b),var(--b)) top left/2px 28px,linear-gradient(var(--b),var(--b)) top right/28px 2px,linear-gradient(var(--b),var(--b)) top right/2px 28px,linear-gradient(var(--b),var(--b)) bottom left/28px 2px,linear-gradient(var(--b),var(--b)) bottom left/2px 28px,linear-gradient(var(--b),var(--b)) bottom right/28px 2px,linear-gradient(var(--b),var(--b)) bottom right/2px 28px;background-repeat:no-repeat}
+.art:hover::before{opacity:1}.art:hover::after{opacity:1;scale:1}
+.art .scan{position:absolute;left:0;right:0;height:1px;top:0;z-index:4;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent,rgba(141,255,180,.7),transparent);box-shadow:0 0 14px rgba(141,255,180,.6)}
+.art:hover .scan{opacity:1;animation:artscan 2.2s linear infinite}@keyframes artscan{to{top:100%}}
+.art .eqn{transition:text-shadow .4s,letter-spacing .5s,color .4s}.art:hover .eqn{color:#fff;letter-spacing:.03em;text-shadow:0 0 18px rgba(255,207,122,.9),0 0 40px rgba(255,160,90,.6)}
+
+.gprog{margin:34px 40px 0;height:1px;background:var(--line);position:relative}
+.gprog i{position:absolute;left:0;top:-1px;height:3px;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3))}
+
+/* fields with live mini-art */
+.field{min-height:420px}
+.field .fart{position:absolute;inset:0;width:100%;height:100%;opacity:.55;transition:opacity .5s}
+.field:hover .fart{opacity:1}
+.field .i,.field h4,.field p{position:relative;z-index:2}
+.field h4{margin-top:220px}
+.field::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,var(--bg) 30%,transparent 80%);pointer-events:none}
+
+/* stats glow */
+.stat .sart{position:absolute;right:8px;top:24px;width:120px;height:90px;opacity:.75;pointer-events:none}
+.stat:hover .sart{opacity:1}
+.stat{position:relative;overflow:hidden}
+.stat .v{transition:text-shadow .4s,color .4s}
+.stat:hover .v{color:var(--c3);text-shadow:0 0 40px rgba(255,207,122,.6)}
+
+/* life glyph follower */
+.life li{cursor:none}
+.life li{position:relative;overflow:hidden;isolation:isolate}.life li::before{content:"";position:absolute;inset:0;z-index:-1;transform:scaleX(0);transform-origin:left;transition:transform .55s cubic-bezier(.7,0,.2,1);background:linear-gradient(90deg,rgba(124,196,255,.16),rgba(185,140,255,.12) 55%,transparent)}.life li:hover::before{transform:scaleX(1)}.life li:hover{color:#fff;text-shadow:0 0 24px rgba(160,170,255,.45)}.life li:hover span{color:#8dffb4}
+#lglyph{position:fixed;left:0;top:0;z-index:40;pointer-events:none;font-family:var(--serif);font-size:260px;line-height:1;opacity:0;transition:opacity .3s;
+  background:linear-gradient(135deg,var(--c1),var(--c2),var(--c3));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 40px rgba(199,155,255,.5))}
+
+/* black hole join */
+#hole{position:absolute;inset:0;width:100%;height:100%}
+.join{min-height:120vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:140px!important}
+.join h2{text-shadow:0 0 40px #000,0 0 80px #000}.join p{text-shadow:0 0 20px #000}
+.join > *{position:relative;z-index:2}
+.join::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at center,transparent 30%,var(--bg) 85%);pointer-events:none}
+
+.bhcap{position:absolute!important;right:40px;top:96px;z-index:2;font:10px/1.7 "JetBrains Mono",monospace;letter-spacing:.14em;color:rgba(255,220,180,.45);text-align:right;pointer-events:none}
+#join .btn{transform-origin:50% 100%;transition:transform .3s,scale .5s cubic-bezier(.2,.9,.2,1.2),translate .5s cubic-bezier(.2,.9,.2,1.2),box-shadow .5s}#join .btn:hover{scale:.94 1.2;translate:0 -6px;box-shadow:0 -18px 40px -10px rgba(255,160,90,.55)}
+.bhlive{color:rgba(255,150,110,.7);animation:bhp 2.4s ease-in-out infinite}@keyframes bhp{50%{opacity:.35}}
+@media(max-width:700px){.bhcap{top:84px;right:16px;left:16px;text-align:center;font-size:8px;letter-spacing:.1em;color:rgba(255,220,180,.32)}}
+/* footer letters */
+.big span{display:inline-block;transition:transform .5s cubic-bezier(.3,1.6,.5,1),color .4s}
+.big span:hover{transform:translateY(-.12em) rotate(-4deg);color:var(--c2);text-shadow:0 0 60px var(--c2)}
+
+/* viz frame corners */
+.viz::before,.viz::after{content:"";position:absolute;width:18px;height:18px;z-index:4;border:1px solid var(--c2);pointer-events:none}
+.viz::before{left:12px;top:12px;border-right:0;border-bottom:0}.viz::after{right:12px;bottom:12px;border-left:0;border-top:0}
+@media(max-width:900px){#gallery .pin{padding-top:64px}.art{flex-basis:86vw;height:56vh}#gallery .ghead{padding:0 20px 20px}.rail{padding:0 20px}}
+/* math duel */
+.duel{position:relative;z-index:2;margin:34px auto 0;max-width:34rem;text-align:center}
+.duel .label{justify-content:center}
+.duel summary{cursor:pointer;width:fit-content;margin:0 auto;font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--fg);text-decoration:underline;text-underline-offset:.35em}
+.duel p{margin:0 0 20px;text-shadow:0 0 20px #000}
+/* play our game */
+.game{display:grid;grid-template-columns:1fr 1.25fr;gap:60px;align-items:center;max-width:1300px;margin:0 auto}
+.game h2{font-family:var(--serif);font-weight:400;font-size:clamp(48px,6vw,96px);line-height:.9;letter-spacing:-.03em;margin:18px 0 24px}
+.game p{color:var(--mute);max-width:32em;margin:0 0 34px}
+.game .shot{display:block;position:relative;border-radius:26px;overflow:hidden;border:1px solid var(--line2);background:#000}
+.game .shot img{display:block;width:100%;image-rendering:pixelated;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.game .shot:hover img{transform:scale(1.03)}
+.game .shot span{position:absolute;left:20px;top:18px;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:#fff;background:#000a;padding:8px 12px;border-radius:99px}
+@media (max-width:900px){.game{grid-template-columns:1fr;gap:36px}}
+</style>
 </head>
 <body>
-    <a class="skip-link" href="#main-content">Skip to content</a>
 
-    <header>
-        <h1><a href="index.html">Hood Research</a></h1>
-        <p>Mathematics &amp; Physics Research Club</p>
-    </header>
+<nav id="nav">
+  <a class="mark" href="#">
+    <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="13" cy="13" r="12"/><ellipse cx="13" cy="13" rx="12" ry="4.5" transform="rotate(60 13 13)"/><ellipse cx="13" cy="13" rx="12" ry="4.5" transform="rotate(-60 13 13)"/><circle cx="13" cy="13" r="1.6" fill="currentColor"/></svg>
+    HOOD RESEARCH
+  </a>
+  <div class="links"><a href="about.html">Institute</a><a href="#projects">Projects</a><a href="#gallery">Gallery</a><a href="#fields">Research</a><a href="#life">Community</a><a href="https://docs.google.com/forms/d/e/1FAIpQLSc7JwvOm7XrMY4mHh-TKkGXRs1OqcagInIDeLAPXUO_qNzTAw/viewform">Sign Up</a></div>
+  <div class="navcta"><a class="pill ghost" href="play/">Play our game</a><a class="pill" href="#join">Join HRI</a></div>
+</nav>
 
-    <nav aria-label="Main navigation">
-        <a href="index.html" aria-current="page">Home</a>
-        <a href="about.html">About</a>
-        <a href="research.html">Research</a>
-        <a href="projects.html">Projects</a>
-        <a href="ideas.html">Ideas / Open Problems</a>
-        <a href="https://docs.google.com/forms/d/e/1FAIpQLSc7JwvOm7XrMY4mHh-TKkGXRs1OqcagInIDeLAPXUO_qNzTAw/viewform">Sign Up</a>
-    </nav>
+<header class="hero" data-cursor="CLICK">
+  <canvas id="aurora"></canvas>
+  <canvas id="field"></canvas>
+  <div class="coords">43.6629° N<br>79.3957° W<br>ST. GEORGE CAMPUS</div>
+  <div class="hint">Move cursor · bend the field · click to inject</div>
+  <div class="hero-inner">
+    <div class="eyebrow rv">Hood Research Institute — University of Toronto</div>
+    <h1>Mathematics is<br>better <em>together.</em></h1>
+    <div class="hero-row rv d2">
+      <p>A student institute driving novel research in pure mathematics and mathematical physics. We work through proofs, build things from first principles, and push the frontier together.</p>
+      <div class="ctas"><a class="btn primary" href="#join">Become a member <span class="arr">→</span></a><a class="btn" href="#projects">See the research</a></div>
+    </div>
+  </div>
+  <div class="scrollcue"></div>
+</header>
 
-    <main id="main-content">
-        <section class="hero">
-            <p class="eyebrow">University of Toronto · Student-led</p>
-            <h2>Mathematics is better together.</h2>
-            <p>Hood Research Institute brings students together to work through proofs, explore questions in mathematics and theoretical physics, and share what they learn.</p>
-            <div class="btn-group">
-                <a class="button" href="https://docs.google.com/forms/d/e/1FAIpQLSc7JwvOm7XrMY4mHh-TKkGXRs1OqcagInIDeLAPXUO_qNzTAw/viewform">Join Hood Research</a>
-                <a class="button button-outline" href="research.html">Explore the research</a>
-                <a class="button button-outline" href="https://discord.gg/YSudE7X7K">Discord</a>
-                <a class="button button-outline" href="mailto:hoodresearchinstitute@waifu.club">Email the club</a>
-            </div>
-        </section>
+<div class="marquee"><div class="track">
+  <span>Number theory</span><span>Topology</span><span>Quantum theory</span><span>Dynamical systems</span><span>Analysis</span><span>Statistical physics</span><span>Algebra</span><span>Classical mechanics</span><span>Geometry</span><span>Simulation</span>
+  <span>Number theory</span><span>Topology</span><span>Quantum theory</span><span>Dynamical systems</span><span>Analysis</span><span>Statistical physics</span><span>Algebra</span><span>Classical mechanics</span><span>Geometry</span><span>Simulation</span>
+</div></div>
 
-        <section aria-labelledby="start-heading">
-            <h2 id="start-heading">Find a place to start</h2>
-            <div class="card-grid">
-                <div><h3><a href="ideas.html">Try a problem</a></h3><p>Pick a question and see where a computation or proof takes you.</p></div>
-                <div><h3><a href="projects.html">Start a project</a></h3><p>See how we distinguish an idea, a project in progress, and a checked result.</p></div>
-                <div><h3><a href="about.html">Get to know HRI</a></h3><p>Learn how the group works and read our constitution.</p></div>
-            </div>
-        </section>
+<section id="about">
+  <div class="label"><b>01</b> The Institute</div>
+  <p class="manifesto" id="manifesto">A welcoming, collaborative community of undergraduate researchers across the frontier of mathematics. We believe the best insights come <i>when two worlds collide</i> — so we gather to lecture, present, argue over proofs, and share dinner.</p>
+  <div class="stats">
+    <div class="stat rv tilt"><canvas class="sart" data-k="0"></canvas><div class="v" data-count="3">0</div><div class="k">Active starter projects</div></div>
+    <div class="stat rv d1 tilt"><canvas class="sart" data-k="1"></canvas><div class="v" data-count="3">0</div><div class="k">Fields: pure math, physics, computation</div></div>
+    <div class="stat rv d2 tilt"><canvas class="sart" data-k="2"></canvas><div class="v">∞</div><div class="k">Open problems on the board</div></div>
+    <div class="stat rv d3 tilt"><canvas class="sart" data-k="3"></canvas><div class="v">2026</div><div class="k">Founded at U of T St. George</div></div>
+  </div>
+</section>
 
-        <section>
-            <h2>Find us</h2>
-            <div class="btn-group">
-                <a class="button" href="https://github.com/Hood-Research/Hood-Research">Research on GitHub</a>
-                <a class="button button-outline" href="https://sop.utoronto.ca/group/hood-research-institute-hri/">U of T student group listing</a>
-                <a class="button button-outline" href="https://www.instagram.com/thewhitemathematician/">Instagram</a>
-            </div>
-        </section>
-    </main>
+<section class="shape" id="shape" data-cursor="ORBIT">
+  <canvas id="gyroid"></canvas>
+  <div class="sov">
+    <div class="label"><b>∞</b> Interlude</div>
+    <h2>Proof is a kind<br>of <em>seeing.</em></h2>
+    <div class="scap">GYROID · TRIPLY PERIODIC MINIMAL SURFACE · RAYMARCHED LIVE</div>
+  </div>
+  <div class="sdata">sin x cos y + sin y cos z + sin z cos x = 0<br>MEAN CURVATURE H = 0<br>MOVE TO ORBIT · SCROLL TO MORPH</div>
+</section>
 
-    <footer>
-        <div class="footer-links">
-            <a href="index.html">Home</a> ·
-            <a href="about.html">About</a> ·
-            <a href="research.html">Research</a> ·
-            <a href="projects.html">Projects</a> ·
-            <a href="ideas.html">Ideas</a>
-        </div>
-        <details id="request-a-duel" style="margin: 0 0 12px;">
-            <summary style="display: list-item; width: fit-content; max-width: 100%; margin: 0 auto; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em;">Request a math duel</summary>
-            <div style="max-width: 32rem; margin: 12px auto 0;">
-                <p class="eyebrow">Office of Contests and Duels</p>
-                <p>For friendly mathematical disputes. State your topic, name a willing opponent or ask to be matched, and be prepared to show your work.</p>
-                <p><a class="button button-outline" href="mailto:hoodresearchinstitute@waifu.club?subject=Request%20for%20a%20friendly%20math%20duel&amp;body=To%20the%20VP%20of%20Contests%20and%20Duels%2C%0D%0A%0D%0AI%20would%20like%20to%20request%20a%20friendly%20math%20duel.%0D%0A%0D%0AMy%20name%3A%0D%0AOpponent%2C%20if%20agreed%20%28or%20please%20match%20me%29%3A%0D%0AProposed%20topic%20or%20textbook%3A%0D%0APreferred%20dates%20and%20times%3A%0D%0A">Draft a duel request</a></p>
-            </div>
-        </details>
-        <p>Hood Research</p>
-    </footer>
+<section id="projects" class="chapters">
+  <div class="label"><b>02</b> Projects — from a question to a result</div>
 
+  <article class="chapter"><div class="bignum" data-speed="-.25">I</div>
+    <div class="rv">
+      <div class="num">PROJECT I / III</div>
+      <h3>Solving <em>Chess</em></h3>
+      <p class="q">Which small endgame can we analyze completely — and how can we check that we covered every position?</p>
+      <div class="meta"><span class="chip live">Active</span><span class="chip">Exploration</span><span class="chip">Unverified</span></div>
+      <div class="leads">Lead · <b>Efe Atalay</b></div>
+    </div>
+    <div class="viz rv d1 tilt" data-cursor="TOUR"><canvas id="chess"></canvas><div class="cap">Knight's tour · 8×8 · live search</div></div>
+  </article>
+
+  <article class="chapter"><div class="bignum" data-speed="-.25">II</div>
+    <div class="rv">
+      <div class="num">PROJECT II / III</div>
+      <h3>Particle Accelerator <em>from First Principles</em></h3>
+      <p class="q">What does a simple model predict for a particle moving through an electric field or a magnetic field?</p>
+      <div class="meta"><span class="chip live">Active</span><span class="chip">Exploration</span><span class="chip">Unverified</span></div>
+      <div class="leads">Leads · <b>Kasra Mossayebi</b> &amp; <b>Eitan Hulli</b></div>
+    </div>
+    <div class="viz rv d1 tilt" data-cursor="FIRE"><canvas id="cyclo"></canvas><div class="cap">Cyclotron · F = q(E + v × B) · click to inject</div></div>
+  </article>
+
+  <article class="chapter"><div class="bignum" data-speed="-.25">III</div>
+    <div class="rv">
+      <div class="num">PROJECT III / III</div>
+      <h3><em>Experiment</em>ations</h3>
+      <p class="q">What is one prediction we could test, and how would we tell whether the measurements support it?</p>
+      <div class="meta"><span class="chip live">Active</span><span class="chip">Exploration</span><span class="chip">Unverified</span></div>
+      <div class="leads">Leads · <b>Kasra Mossayebi</b> &amp; <b>Eitan Hulli</b></div>
+    </div>
+    <div class="viz rv d1 tilt" data-cursor="FIT"><canvas id="fit"></canvas><div class="cap">Measurements vs. model · least squares</div></div>
+  </article>
+</section>
+
+<section id="gallery">
+  <div class="pin">
+    <div class="ghead">
+      <div><div class="label"><b>03</b> The Gallery — every image is live mathematics</div><h2>Things we find <em>beautiful.</em></h2></div>
+      <div class="gcount"><b id="gnum">01</b>/ 08 · RENDERED IN REAL TIME</div>
+    </div>
+    <div class="rail" id="rail">
+      <div class="art tilt" data-cursor="ZOOM"><canvas id="g-mandel"></canvas><div class="ov"></div><div class="idx">№ 01 · COMPLEX DYNAMICS</div><div class="live">LIVE · GPU</div>
+        <div class="info"><div><h4>Mandelbrot set</h4><p>An infinite zoom into Seahorse Valley. Every point asks one question: does z stay bounded?</p></div><div class="eqn">z ↦ z² + c</div></div></div>
+      <div class="art tilt" data-cursor="DRAG"><canvas id="g-julia"></canvas><div class="ov"></div><div class="idx">№ 02 · INTERACTIVE</div><div class="live">LIVE · GPU</div><div class="try">MOVE · DRAG · TOUCH</div>
+        <div class="info"><div><h4>Julia sets</h4><p>Your cursor is the parameter c. Glide across the plane and watch connected sets shatter into dust.</p></div><div class="eqn">c = cursor</div></div></div>
+      <div class="art tilt" data-cursor="CHAOS"><canvas id="g-clifford"></canvas><div class="ov"></div><div class="idx">№ 03 · STRANGE ATTRACTORS</div><div class="live">LIVE · 10⁶ POINTS</div>
+        <div class="info"><div><h4>Clifford attractor</h4><p>Two lines of trigonometry, iterated a million times. The parameters drift, so the shape never repeats.</p></div><div class="eqn">x′ = sin(ay) + c cos(ax)</div></div></div>
+      <div class="art tilt" data-cursor="ORBIT"><canvas id="g-lorenz"></canvas><div class="ov"></div><div class="idx">№ 04 · DETERMINISTIC CHAOS</div><div class="live">LIVE · RK</div>
+        <div class="info"><div><h4>Lorenz butterfly</h4><p>Sixty trajectories that start a hair apart, then disagree forever about which wing to fly around.</p></div><div class="eqn">ẋ = σ(y − x)</div></div></div>
+      <div class="art tilt" data-cursor="PHASE"><canvas id="g-domain"></canvas><div class="ov"></div><div class="idx">№ 05 · COMPLEX ANALYSIS</div><div class="live">LIVE · GPU</div>
+        <div class="info"><div><h4>Domain colouring</h4><p>A rational function painted by phase and magnitude. Zeros spin one way, poles the other.</p></div><div class="eqn">f(z) = (z³ − 1)/(z² + w)</div></div></div>
+      <div class="art tilt" data-cursor="SWING"><canvas id="g-pend"></canvas><div class="ov"></div><div class="idx">№ 06 · SENSITIVITY</div><div class="live">LIVE · 160 BODIES</div>
+        <div class="info"><div><h4>Double pendulums</h4><p>160 pendulums released within a millionth of a radian of each other. Watch order become noise.</p></div><div class="eqn">Δθ₀ = 10⁻⁶</div></div></div>
+      <div class="art tilt" data-cursor="RESONATE"><canvas id="g-chladni"></canvas><div class="ov"></div><div class="idx">№ 07 · STANDING WAVES</div><div class="live">LIVE · GPU</div>
+        <div class="info"><div><h4>Chladni figures</h4><p>Sand settles on the nodal lines of a vibrating plate. The modes morph from one resonance to the next.</p></div><div class="eqn">sin nx sin my − sin mx sin ny</div></div></div>
+      <div class="art tilt" data-cursor="PRIMES"><canvas id="g-primes"></canvas><div class="ov"></div><div class="idx">№ 08 · NUMBER THEORY</div><div class="live">LIVE · 20,000 INTEGERS</div>
+        <div class="info"><div><h4>Sacks spiral</h4><p>Every integer on an Archimedean spiral, primes lit. Hidden curves of quadratic polynomials appear out of nowhere.</p></div><div class="eqn">n ↦ (√n, 2π√n)</div></div></div>
+    </div>
+    <div class="gprog"><i id="gbar"></i></div>
+  </div>
+</section>
+
+<section id="fields">
+  <div class="label"><b>04</b> What we explore</div>
+  <div class="fields">
+    <div class="field rv tilt" data-cursor="4D"><canvas class="fart" id="f-tess"></canvas><div class="g">∮</div><div class="i">I</div><h4>Pure mathematics</h4><p>Number theory, algebra, geometry, topology and analysis.</p></div>
+    <div class="field rv d1 tilt" data-cursor="WAVE"><canvas class="fart" id="f-wave"></canvas><div class="g">ψ</div><div class="i">II</div><h4>Theoretical physics</h4><p>Classical mechanics, quantum theory and statistical physics.</p></div>
+    <div class="field rv d2 tilt" data-cursor="RULE 110"><canvas class="fart" id="f-ca"></canvas><div class="g">λ</div><div class="i">III</div><h4>Computation</h4><p>Mathematical modelling, simulations and dynamical systems.</p></div>
+  </div>
+
+  <div class="pipe">
+    <div class="label" style="margin-top:120px"><b>05</b> How we describe progress</div>
+    <div class="track-row rv"><div class="t">Development</div><div class="steps" data-steps><span class="step">Exploration</span><i class="sep"></i><span class="step">Investigation</span><i class="sep"></i><span class="step">Research</span><i class="sep"></i><span class="step">Manuscript</span><i class="sep"></i><span class="step">Published</span></div></div>
+    <div class="track-row rv"><div class="t">Verification</div><div class="steps" data-steps><span class="step">Unverified</span><i class="sep"></i><span class="step">Checked</span><i class="sep"></i><span class="step">Verified</span><i class="sep"></i><span class="step">Externally reviewed</span></div></div>
+    <div class="track-row rv"><div class="t">Activity</div><div class="steps" data-steps><span class="step">Active</span><i class="sep"></i><span class="step">Inactive</span><i class="sep"></i><span class="step">Defunct</span></div></div>
+  </div>
+</section>
+
+<section id="life">
+  <div class="life">
+    <div>
+      <div class="label"><b>06</b> Life at the Institute</div>
+      <p class="manifesto rv" style="font-size:clamp(30px,3.6vw,54px)">Formal research by day. <i>Dinners, picnics, games</i> and competitions by night.</p>
+    </div>
+    <ul class="rv d1">
+      <li data-glyph="∫">Research lectures <span>MEMBERS</span></li>
+      <li data-glyph="∑">Colloquia <span>PRESENT YOUR WORK</span></li>
+      <li data-glyph="∇">Technical workshops <span>HANDS-ON</span></li>
+      <li data-glyph="♞">Project meetings <span>WEEKLY</span></li>
+      <li data-glyph="π">Dinners &amp; games <span>ALWAYS</span></li>
+    </ul>
+  </div>
+</section>
+<div id="lglyph"></div>
+
+<section id="game" data-cursor="PLAY">
+  <div class="game">
+    <div>
+      <div class="label"><b>07</b> Play our game</div>
+      <h2 class="rv">Q.E.D. <em>Quite Easily Destroyed.</em></h2>
+      <p class="rv d1">An AI at the Institute read Gödel and started deleting the rules of geometry. You fell asleep on your homework, and Euclid is back. Draw lines between points to build floors, bend light and extend your way out. Free in your browser, about 40 minutes, best with keyboard and mouse.</p>
+      <div class="ctas rv d2"><a class="btn primary" href="play/">Play our game <span class="arr">→</span></a></div>
+    </div>
+    <a class="shot rv d1" href="play/" aria-label="Play Q.E.D."><img src="img/homework.png" alt="Q.E.D. opening scene: a student asleep on Problem Set 7, Question 4(b)" loading="lazy" width="800" height="450"><span>▶ PLAY IN BROWSER</span></a>
+  </div>
+</section>
+
+<section class="join" id="join" data-cursor="EVENT HORIZON">
+  <canvas id="hole"></canvas>
+  <div class="bhcap"><span class="bhlive">● LIVE SIMULATION</span> — rendered in your browser, right now<br>SCHWARZSCHILD METRIC · 260-STEP NULL GEODESICS PER PIXEL<br>DOPPLER BEAMING · GRAVITATIONAL REDSHIFT · KEPLERIAN DISK</div>
+  <h2>Bring your<br><em>own question.</em></h2>
+  <p class="rv d1">Open to every U of T student passionate about mathematics and mathematical physics. Share what you tried and one lemma that would move it forward.</p>
+  <div class="ctas rv d2">
+    <a class="btn primary" href="https://docs.google.com/forms/d/e/1FAIpQLSc7JwvOm7XrMY4mHh-TKkGXRs1OqcagInIDeLAPXUO_qNzTAw/viewform">Apply to join <span class="arr">→</span></a>
+    <a class="btn" href="https://discord.gg/YSudE7X7K">Discord</a>
+    <a class="btn" href="mailto:hoodresearchinstitute@waifu.club">Email</a>
+  </div>
+  <details class="duel rv d2" id="request-a-duel">
+    <summary>Request a math duel</summary>
+    <div>
+      <div class="label" style="margin:18px 0 10px">Office of Contests and Duels</div>
+      <p>For friendly mathematical disputes. State your topic, name a willing opponent or ask to be matched, and be prepared to show your work.</p>
+      <a class="btn" href="mailto:hoodresearchinstitute@waifu.club?subject=Request%20for%20a%20friendly%20math%20duel&amp;body=To%20the%20VP%20of%20Contests%20and%20Duels%2C%0D%0A%0D%0AI%20would%20like%20to%20request%20a%20friendly%20math%20duel.%0D%0A%0D%0AMy%20name%3A%0D%0AOpponent%2C%20if%20agreed%20%28or%20please%20match%20me%29%3A%0D%0AProposed%20topic%20or%20textbook%3A%0D%0APreferred%20dates%20and%20times%3A%0D%0A">Draft a duel request</a>
+    </div>
+  </details>
+</section>
+
+<footer>
+  <canvas id="life-bg"></canvas>
+  <div><div class="mark" style="margin-bottom:16px">HOOD RESEARCH INSTITUTE</div>A recognized student group at the University of Toronto, St. George.<br><br><span style="font-family:var(--mono);font-size:10px;color:var(--dim)">PSST: ↑ ↑ ↓ ↓ ← → ← → B A</span></div>
+  <div><h5>INSTITUTE</h5><a href="about.html">About</a><a href="about.html#constitution">Constitution</a><a href="https://sop.utoronto.ca/group/hood-research-institute-hri/">SOP listing</a></div>
+  <div><h5>RESEARCH</h5><a href="#projects">Projects</a><a href="#gallery">Gallery</a><a href="https://github.com/hood-research">GitHub</a></div>
+  <div><h5>CONTACT</h5><a href="https://discord.gg/YSudE7X7K">Discord</a><a href="https://www.instagram.com/thewhitemathematician/">Instagram</a><a href="mailto:hoodresearchinstitute@waifu.club">Email</a></div>
+  <div class="big" id="big">Hood Research</div>
+</footer>
+
+<script src="fx.js"></script>
+<script>
+const DPR=Math.min(devicePixelRatio||1,2);
+function fit(c,s=1){const r=c.getBoundingClientRect();c.width=r.width*DPR*s;c.height=r.height*DPR*s;const x=c.getContext('2d');x.setTransform(DPR*s,0,0,DPR*s,0,0);return {x,w:r.width,h:r.height}}
+const visible=new Set();
+const io=new IntersectionObserver(es=>es.forEach(e=>{e.isIntersecting?visible.add(e.target):visible.delete(e.target)}),{threshold:0});
+const anim=(c,fn,s)=>{io.observe(c);let g=fit(c,s);addEventListener('resize',()=>{g=fit(c,s)});(function L(t){requestAnimationFrame(L);if(visible.has(c))fn(g,t)})(0);return ()=>g};
+
+/* ================= HERO NEBULA (WebGL) ================= */
+HRI.shader(document.getElementById('aurora'),`
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+void main(){vec2 uv=gl_FragCoord.xy/res;vec2 p=(gl_FragCoord.xy-.5*res)/res.y;float T=t*.05;
+ vec2 q=vec2(fbm(p*1.6+T),fbm(p*1.6-T+4.));vec2 r=vec2(fbm(p*1.6+3.*q+vec2(1.7,9.2)+T*2.),fbm(p*1.6+3.*q+vec2(8.3,2.8)-T));
+ float f=fbm(p*1.6+3.5*r);
+ vec3 c1=vec3(.486,.769,1.),c2=vec3(.78,.61,1.),c3=vec3(1.,.81,.48);
+ vec3 col=mix(vec3(.01,.012,.02),c1*.35,clamp(f*f*1.6,0.,1.));col=mix(col,c2*.45,clamp(length(q)*.7,0.,1.)*.8);col=mix(col,c3*.5,clamp(r.x*r.x*.9,0.,1.)*.35);
+ vec2 m=(mouse-.5)*vec2(res.x/res.y,1.);float g=exp(-6.*length(p-m));col+=c2*g*.35+c1*g*g*.3;
+ col*=smoothstep(1.3,.2,length(p*vec2(.8,1.1)));col*=.85;
+ gl_FragColor=vec4(col,1.);}`,{scale:.5,globalMouse:true});
+
+/* ================= HERO PARTICLES ================= */
+(()=>{
+  const c=document.getElementById('field');io.observe(c);
+  let g=fit(c);addEventListener('resize',()=>{g=fit(c)});
+  const mouse={x:-9999,y:-9999,tx:-9999,ty:-9999};
+  const hero=c.parentElement;
+  hero.addEventListener('pointermove',e=>{mouse.tx=e.clientX;mouse.ty=e.clientY});
+  hero.addEventListener('pointerleave',()=>{mouse.tx=mouse.ty=-9999});
+  const cols=['124,196,255','199,155,255','255,207,122'];
+  const P=[];const N=innerWidth<800?160:380;
+  function spawn(x,y,burst){const a=Math.random()*Math.PI*2,s=burst?2+Math.random()*3:.4+Math.random()*1.4;
+    return {x:x??Math.random()*g.w,y:y??Math.random()*g.h,vx:Math.cos(a)*s,vy:Math.sin(a)*s,q:Math.random()<.5?1:-1,m:.6+Math.random()*1.4,c:cols[(Math.random()*3)|0],life:burst?260+Math.random()*200:Infinity,px:0,py:0}}
+  for(let i=0;i<N;i++)P.push(spawn());
+  hero.addEventListener('pointerdown',e=>{for(let i=0;i<90;i++)P.push(spawn(e.clientX,e.clientY,true))});
+  const B0=.012;
+  (function step(){requestAnimationFrame(step);if(!visible.has(c))return;
+    mouse.x+=(mouse.tx-mouse.x)*.08;mouse.y+=(mouse.ty-mouse.y)*.08;
+    const x=g.x;x.globalCompositeOperation='destination-out';x.fillStyle='rgba(0,0,0,0.05)';x.fillRect(0,0,g.w,g.h);
+    x.globalCompositeOperation='lighter';
+    const t=performance.now()*.00015;
+    for(let i=P.length-1;i>=0;i--){const p=P[i];p.px=p.x;p.py=p.y;
+      const dx=p.x-mouse.x,dy=p.y-mouse.y,d2=dx*dx+dy*dy;
+      let B=B0*Math.sin(t+p.x*.002+p.y*.0015)*2 + 2400/(d2+3000);
+      const k=p.q*B/p.m;const vx=p.vx,vy=p.vy;p.vx+=k*vy;p.vy-=k*vx;
+      p.vx+=(g.w/2-p.x)*.000004;p.vy+=(g.h/2-p.y)*.000004;
+      const sp=Math.hypot(p.vx,p.vy),target=p.life===Infinity?1.1:2.2;p.vx*=1+(target-sp)*.01;p.vy*=1+(target-sp)*.01;
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<-20)p.x=g.w+20,p.px=p.x;if(p.x>g.w+20)p.x=-20,p.px=p.x;if(p.y<-20)p.y=g.h+20,p.py=p.y;if(p.y>g.h+20)p.y=-20,p.py=p.y;
+      const a=p.life===Infinity?.85:Math.min(1,p.life/120);
+      x.strokeStyle=`rgba(${p.c},${a})`;x.lineWidth=1.5;x.beginPath();x.moveTo(p.px,p.py);x.lineTo(p.x,p.y);x.stroke();
+      if(p.life!==Infinity&&--p.life<=0)P.splice(i,1);}
+  })();
+})();
+
+/* ================= CHESS ================= */
+(()=>{const c=document.getElementById('chess');
+  const M=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];let path,seen,timer=0,speed=7;
+  function deg(r,f){return M.filter(([a,b])=>{const R=r+a,F=f+b;return R>=0&&R<8&&F>=0&&F<8&&!seen[R*8+F]}).length}
+  function reset(r,f){seen=new Array(64).fill(false);const s=[r??(Math.random()*8|0),f??(Math.random()*8|0)];path=[s];seen[s[0]*8+s[1]]=true}
+  function next(){const [r,f]=path[path.length-1];let best=null,bd=9;
+    for(const [a,b] of M){const R=r+a,F=f+b;if(R<0||R>7||F<0||F>7||seen[R*8+F])continue;seen[R*8+F]=true;const d=deg(R,F)+Math.random()*.5;seen[R*8+F]=false;if(d<bd){bd=d;best=[R,F]}}
+    if(best){seen[best[0]*8+best[1]]=true;path.push(best)}return best}
+  reset();let geo={};
+  c.parentElement.addEventListener('pointerdown',e=>{const r=c.getBoundingClientRect(),X=e.clientX-r.left-geo.ox,Y=e.clientY-r.top-geo.oy;const f=Math.floor(X/geo.o),rr=Math.floor(Y/geo.o);if(f>=0&&f<8&&rr>=0&&rr<8)reset(rr,f)});
+  c.parentElement.addEventListener('pointerenter',()=>speed=2);c.parentElement.addEventListener('pointerleave',()=>speed=7);
+  anim(c,(g)=>{timer++;if(timer%speed===0){if(path.length>=64){if(timer%280<speed)reset()}else next()}
+    const x=g.x,S=Math.min(g.w,g.h)*.72,o=S/8,ox=(g.w-S)/2,oy=(g.h-S)/2;geo={o,ox,oy};x.clearRect(0,0,g.w,g.h);
+    for(let r=0;r<8;r++)for(let f=0;f<8;f++){x.fillStyle=(r+f)%2?'rgba(255,255,255,.025)':'rgba(255,255,255,.06)';x.fillRect(ox+f*o,oy+r*o,o,o)}
+    path.forEach(([r,f],i)=>{x.fillStyle=`rgba(199,155,255,${.05+.18*(i/path.length)})`;x.fillRect(ox+f*o+1,oy+r*o+1,o-2,o-2)});
+    x.lineWidth=1.6;x.lineJoin='round';x.shadowColor='#c79bff';x.shadowBlur=8;
+    for(let i=1;i<path.length;i++){const t=i/path.length;x.strokeStyle=`rgba(${Math.round(124+131*t)},${Math.round(196+11*t)},${Math.round(255-133*t)},${.3+.7*t})`;
+      x.beginPath();x.moveTo(ox+(path[i-1][1]+.5)*o,oy+(path[i-1][0]+.5)*o);x.lineTo(ox+(path[i][1]+.5)*o,oy+(path[i][0]+.5)*o);x.stroke()}
+    x.shadowBlur=0;
+    const [r,f]=path[path.length-1];x.font=`${o*.7}px serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.shadowColor='#ffcf7a';x.shadowBlur=24;x.fillText('♞',ox+(f+.5)*o,oy+(r+.5)*o+2);x.shadowBlur=0;
+    x.font='11px JetBrains Mono, monospace';x.fillStyle='rgba(255,255,255,.4)';x.textAlign='right';x.fillText(`${String(path.length).padStart(2,'0')}/64 · click a square`,g.w-20,24)});
+})();
+
+/* ================= CYCLOTRON ================= */
+(()=>{const c=document.getElementById('cyclo');let ps=[];function add(){ps.push({x:0,y:0,vx:.35,vy:0,trail:[],hue:Math.random()})}
+  c.parentElement.addEventListener('pointerdown',()=>{for(let i=0;i<3;i++)setTimeout(add,i*120)});
+  let t=0;const w=.0525,cw=Math.cos(w),sw=Math.sin(w);
+  anim(c,(g)=>{t++;const x=g.x,cx=g.w/2,cy=g.h/2,R=Math.min(g.w,g.h)*.4;x.clearRect(0,0,g.w,g.h);
+    x.strokeStyle='rgba(255,255,255,.14)';x.lineWidth=1;
+    x.beginPath();x.arc(cx-6,cy,R,Math.PI/2,Math.PI*1.5);x.closePath();x.stroke();
+    x.beginPath();x.arc(cx+6,cy,R,-Math.PI/2,Math.PI/2);x.closePath();x.stroke();
+    x.fillStyle='rgba(255,255,255,.07)';for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const px=cx+i*R/6,py=cy+j*R/6;if(Math.hypot(px-cx,py-cy)<R-6){x.beginPath();x.arc(px,py,1.2,0,7);x.fill()}}
+    const E=Math.sin(t*w)>0?1:-1;x.fillStyle=E>0?'rgba(124,196,255,.14)':'rgba(255,207,122,.14)';x.fillRect(cx-6,cy-R,12,2*R);
+    if(t%110===1&&ps.length<4)add();
+    ps.forEach(p=>{for(let s=0;s<3;s++){const vx=p.vx*cw+p.vy*sw,vy=-p.vx*sw+p.vy*cw;p.vx=vx;p.vy=vy;
+      if(Math.abs(p.x*R)<6)p.vx+=.06*Math.max(1,Math.abs(p.vx))*Math.sign(p.vx||1);p.x+=p.vx/R;p.y+=p.vy/R;p.trail.push([p.x,p.y])}
+      if(p.trail.length>1600)p.trail.splice(0,p.trail.length-1600)});
+    ps=ps.filter(p=>{if(Math.hypot(p.x,p.y)<.98)return true;const r=c.getBoundingClientRect();HRI.burst(r.left+cx+p.x*R,r.top+cy+p.y*R,14,.7);return false});
+    ps.forEach(p=>{x.lineWidth=1.4;for(let i=1;i<p.trail.length;i+=2){const a=i/p.trail.length;x.strokeStyle=`rgba(${p.hue<.5?'124,196,255':'199,155,255'},${a*.9})`;x.beginPath();x.moveTo(cx+p.trail[i-1][0]*R,cy+p.trail[i-1][1]*R);x.lineTo(cx+p.trail[i][0]*R,cy+p.trail[i][1]*R);x.stroke()}
+      const h=p.trail[p.trail.length-1];if(h){x.fillStyle='#fff';x.shadowColor='#7cc4ff';x.shadowBlur=20;x.beginPath();x.arc(cx+h[0]*R,cy+h[1]*R,3.2,0,7);x.fill();x.shadowBlur=0}});
+    x.font='11px JetBrains Mono, monospace';x.fillStyle='rgba(255,255,255,.4)';x.textAlign='right';x.fillText(`E ${E>0?'→':'←'}   B ⊙   n=${ps.length}`,g.w-20,24)});
+})();
+
+/* ================= EXPERIMENT FIT ================= */
+(()=>{const c=document.getElementById('fit');let pts=[],t=0,A=1,k=2.2;
+  function gen(){A=.7+Math.random()*.25;k=1.6+Math.random()*1.4;pts=[];for(let i=0;i<26;i++){const u=i/25;pts.push({u,v:A*Math.exp(-k*u)*Math.cos(9*u)*.45+.5+(Math.random()-.5)*.07,born:i*6})}t=0}
+  gen();c.parentElement.addEventListener('pointerdown',gen);
+  anim(c,(g)=>{t++;if(t>520)gen();
+    const x=g.x,pad=50,W=g.w-pad*2,H=g.h-pad*2;x.clearRect(0,0,g.w,g.h);
+    x.strokeStyle='rgba(255,255,255,.06)';x.lineWidth=1;for(let i=0;i<=8;i++){x.beginPath();x.moveTo(pad,pad+H*i/8);x.lineTo(pad+W,pad+H*i/8);x.stroke();x.beginPath();x.moveTo(pad+W*i/8,pad);x.lineTo(pad+W*i/8,pad+H);x.stroke()}
+    const prog=Math.min(1,Math.max(0,(t-170)/160));
+    if(prog>0){x.beginPath();for(let i=0;i<=200*prog;i++){const u=i/200,v=A*Math.exp(-k*u)*Math.cos(9*u)*.45+.5;const X=pad+u*W,Y=pad+(1-v)*H;i?x.lineTo(X,Y):x.moveTo(X,Y)}
+      const gr=x.createLinearGradient(pad,0,pad+W,0);gr.addColorStop(0,'#7cc4ff');gr.addColorStop(.5,'#c79bff');gr.addColorStop(1,'#ffcf7a');x.strokeStyle=gr;x.lineWidth=2.4;x.shadowColor='#c79bff';x.shadowBlur=16;x.stroke();x.shadowBlur=0}
+    pts.forEach(p=>{if(t<p.born)return;const a=Math.min(1,(t-p.born)/20),X=pad+p.u*W,Y=pad+(1-p.v)*H;
+      x.strokeStyle=`rgba(255,255,255,${.25*a})`;x.beginPath();x.moveTo(X,Y-9);x.lineTo(X,Y+9);x.stroke();
+      const pop=Math.max(0,1-(t-p.born)/14);if(pop>0){x.strokeStyle=`rgba(255,207,122,${pop})`;x.beginPath();x.arc(X,Y,18*(1-pop)+3,0,7);x.stroke()}
+      x.fillStyle=`rgba(255,255,255,${a})`;x.beginPath();x.arc(X,Y,3.2*a,0,7);x.fill()});
+    x.font='11px JetBrains Mono, monospace';x.fillStyle='rgba(255,255,255,.4)';x.textAlign='right';
+    x.fillText(prog>=1?`χ²/ν = 0.97  ✓ consistent · click to re-run`:`collecting… n=${pts.filter(p=>t>=p.born).length}`,g.w-20,24)});
+})();
+
+/* ================= GALLERY: pinned horizontal scroll ================= */
+(()=>{const sec=document.getElementById('gallery'),rail=document.getElementById('rail'),bar=document.getElementById('gbar'),num=document.getElementById('gnum');
+  let dist=0;const size=()=>{dist=rail.scrollWidth-innerWidth;sec.style.height=(dist+innerHeight)+'px'};size();addEventListener('resize',size);addEventListener('load',size);
+  (function L(){requestAnimationFrame(L);const top=sec.getBoundingClientRect().top,p=Math.min(1,Math.max(0,-top/dist||0));
+    rail.style.transform=`translate3d(${-p*dist}px,0,0)`;bar.style.transform=`scaleX(${p})`;num.textContent=String(Math.min(8,1+Math.floor(p*8))).padStart(2,'0')})();
+})();
+const PAL=`vec3 pal(float t){return .5+.5*cos(6.2831*(vec3(1.)*t+vec3(.0,.15,.3))+vec3(0.,.4,.9));}`;
+/* 01 mandelbrot */
+HRI.shader(document.getElementById('g-mandel'),PAL+`
+void main(){vec2 p=(gl_FragCoord.xy-.5*res)/res.y;float z=exp(-mod(t*.35,11.)) *2.2;
+ vec2 c=vec2(-.743643887,.131825904)+p*z;vec2 w=vec2(0);float i2=0.;
+ for(int i=0;i<400;i++){w=vec2(w.x*w.x-w.y*w.y,2.*w.x*w.y)+c;if(dot(w,w)>256.)break;i2+=1.;}
+ float sm=i2-log2(log2(dot(w,w)))+4.;vec3 col=i2>399.?vec3(0):pal(sm*.025+t*.03)*vec3(.6,.75,1.15);
+ col*=1.-.4*length(p);gl_FragColor=vec4(col,1.);}`);
+/* 02 julia */
+HRI.shader(document.getElementById('g-julia'),PAL+`
+void main(){vec2 p=(gl_FragCoord.xy-.5*res)/res.y*2.6;vec2 c=vec2(-.8,.156)+(mouse-.5)*vec2(.9,.7)+.02*vec2(sin(t*.7),cos(t*.5));
+ vec2 w=p;float i2=0.;for(int i=0;i<200;i++){w=vec2(w.x*w.x-w.y*w.y,2.*w.x*w.y)+c;if(dot(w,w)>64.)break;i2+=1.;}
+ float sm=i2-log2(log2(dot(w,w)));vec3 col=i2>199.?vec3(.02,0.,.05):pal(sm*.04+.55)*smoothstep(0.,8.,i2);
+ col=pow(col,vec3(.9));gl_FragColor=vec4(col,1.);}`);
+/* 03 clifford */
+(()=>{const c=document.getElementById('g-clifford');io.observe(c);const sets=[[-1.4,1.6,1,.7],[1.7,1.7,.6,1.2],[-1.7,1.3,-.1,-1.2],[-1.8,-2,-.5,-.9],[1.5,-1.8,1.6,.9]];
+  let W,H,ctx,dens,img,px=.1,py=.1,f=0,si=0,P=sets[0].slice(),T=sets[1];
+  const sz=()=>{const r=c.getBoundingClientRect();W=c.width=Math.round(r.width*.75);H=c.height=Math.round(r.height*.75);ctx=c.getContext('2d');dens=new Float32Array(W*H);img=ctx.createImageData(W,H)};sz();addEventListener('resize',sz);
+  (function L(){requestAnimationFrame(L);if(!visible.has(c))return;f++;
+    if(f%420===0){si=(si+1)%sets.length;T=sets[(si+1)%sets.length];}
+    for(let k=0;k<4;k++)P[k]+=(T[k]-P[k])*.004;
+    if(f%2===0)for(let i=0;i<dens.length;i++)dens[i]*=.93;
+    const [a,b,cc,d]=P,s=H/4.6;let mx=0;
+    for(let i=0;i<70000;i++){const nx=Math.sin(a*py)+cc*Math.cos(a*px),ny=Math.sin(b*px)+d*Math.cos(b*py);px=nx;py=ny;
+      const X=(W/2+px*s)|0,Y=(H/2+py*s)|0;if(X>=0&&X<W&&Y>=0&&Y<H)dens[Y*W+X]+=1}
+    for(let i=0;i<dens.length;i+=7)if(dens[i]>mx)mx=dens[i];const L2=Math.log(1+mx)||1,D=img.data;
+    for(let i=0;i<dens.length;i++){const v=Math.log(1+dens[i])/L2,j=i*4,vv=Math.min(1,v*1.3);
+      D[j]=255*Math.min(1,vv*vv*1.4+v*.15);D[j+1]=255*Math.min(1,vv*.75*vv+v*.25);D[j+2]=255*Math.min(1,v*1.5);D[j+3]=255}
+    ctx.putImageData(img,0,0)})();
+})();
+/* 04 lorenz */
+(()=>{const c=document.getElementById('g-lorenz');const N=60,ps=[];const reset=()=>{ps.length=0;for(let i=0;i<N;i++){const p={x:.1+i*.03,y:(i%5)*.02,z:i*.01,tr:[]};const n=200+Math.random()*4000;for(let k=0;k<n;k++){const dx=10*(p.y-p.x),dy=p.x*(28-p.z)-p.y,dz=p.x*p.y-8/3*p.z;p.x+=dx*.005;p.y+=dy*.005;p.z+=dz*.005}ps.push(p)}};reset();let ang=0,dragV=0;
+  c.parentElement.addEventListener('pointermove',e=>{dragV=(e.movementX||0)*.002});c.parentElement.addEventListener('pointerdown',reset);
+  anim(c,(g)=>{const x=g.x;x.clearRect(0,0,g.w,g.h);ang+=.004+dragV;dragV*=.9;const ca=Math.cos(ang),sa=Math.sin(ang),s=Math.min(g.w,g.h)/62;
+    x.globalCompositeOperation='lighter';
+    ps.forEach((p,i)=>{for(let k=0;k<4;k++){const dx=10*(p.y-p.x),dy=p.x*(28-p.z)-p.y,dz=p.x*p.y-8/3*p.z,dt=.0045;p.x+=dx*dt;p.y+=dy*dt;p.z+=dz*dt}
+      p.tr.push([p.x,p.y,p.z]);if(p.tr.length>220)p.tr.shift();
+      const col=i/N;x.strokeStyle=`hsla(${190+col*170},95%,62%,.38)`;x.lineWidth=1.2;x.beginPath();
+      p.tr.forEach(([X,Y,Z],j)=>{const rx=X*ca-Y*sa,ry=X*sa+Y*ca;const sx=g.w/2+rx*s,sy=g.h/2+(25-Z)*s*.95+ry*s*.15;j?x.lineTo(sx,sy):x.moveTo(sx,sy)});x.stroke();
+      const [X,Y,Z]=p.tr[p.tr.length-1],rx=X*ca-Y*sa,ry=X*sa+Y*ca;x.fillStyle='#fff';x.beginPath();x.arc(g.w/2+rx*s,g.h/2+(25-Z)*s*.95+ry*s*.15,1.6,0,7);x.fill()});
+    x.globalCompositeOperation='source-over'});
+})();
+/* 05 domain colouring */
+HRI.shader(document.getElementById('g-domain'),`
+vec2 cm(vec2 a,vec2 b){return vec2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x);}
+vec2 cd(vec2 a,vec2 b){return vec2(a.x*b.x+a.y*b.y,a.y*b.x-a.x*b.y)/dot(b,b);}
+vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);return v*mix(vec3(1),k,s);}
+void main(){vec2 z=(gl_FragCoord.xy-.5*res)/res.y*5.;vec2 w=vec2(cos(t*.4),sin(t*.3))*1.4+(mouse-.5)*3.;
+ vec2 z3=cm(cm(z,z),z)-vec2(1,0);vec2 f=cd(z3,cm(z,z)+w);
+ float ph=atan(f.y,f.x)/6.2831+.5;float lm=log2(length(f)+1e-6);
+ float ml=fract(lm),pl=fract(ph*16.);
+ float grid=smoothstep(0.,.06,ml)*smoothstep(1.,.94,ml)*.35+.65;float pg=smoothstep(0.,.05,pl)*smoothstep(1.,.95,pl)*.3+.7;
+ vec3 col=hsv(ph,.72,1.)*grid*pg*(.75+.25*ml);
+ col=mix(col,col*vec3(.7,.75,1.2),.35);col*=smoothstep(4.2,1.,length(z*vec2(.7,1.)))*.5+.55;gl_FragColor=vec4(col,1.);}`);
+/* 06 double pendulums */
+(()=>{const c=document.getElementById('g-pend');const N=160;let ps=[],T=0;
+  const reset=()=>{ps=[];for(let i=0;i<N;i++)ps.push({a1:Math.PI*.75+i*1e-6,a2:Math.PI*.75,w1:0,w2:0})};reset();c.parentElement.addEventListener('pointerdown',reset);
+  anim(c,(g)=>{T++;if(T%1500===0)reset();const x=g.x;x.fillStyle='rgba(0,0,0,.22)';x.fillRect(0,0,g.w,g.h);const L=Math.min(g.w,g.h)*.22,ox=g.w/2,oy=g.h*.42;
+    x.globalCompositeOperation='lighter';
+    ps.forEach((p,i)=>{for(let k=0;k<6;k++){const {a1,a2,w1,w2}=p,d=a1-a2,G=9.81,den=3-Math.cos(2*d);
+        const al1=(-G*3*Math.sin(a1)-G*Math.sin(a1-2*a2)-2*Math.sin(d)*(w2*w2+w1*w1*Math.cos(d)))/den;
+        const al2=(2*Math.sin(d)*(w1*w1*2+G*2*Math.cos(a1)+w2*w2*Math.cos(d)))/den;const dt=.006;p.w1+=al1*dt;p.w2+=al2*dt;p.a1+=p.w1*dt;p.a2+=p.w2*dt}
+      const x1=ox+L*Math.sin(p.a1),y1=oy+L*Math.cos(p.a1),x2=x1+L*Math.sin(p.a2),y2=y1+L*Math.cos(p.a2);
+      x.strokeStyle=`hsla(${190+i/N*170},90%,62%,.12)`;x.lineWidth=1.2;x.beginPath();x.moveTo(ox,oy);x.lineTo(x1,y1);x.lineTo(x2,y2);x.stroke();
+      x.fillStyle=`hsla(${190+i/N*170},95%,70%,.9)`;x.beginPath();x.arc(x2,y2,1.8,0,7);x.fill()});
+    x.globalCompositeOperation='source-over';x.fillStyle='#fff';x.beginPath();x.arc(ox,oy,3,0,7);x.fill()});
+})();
+/* 07 chladni */
+HRI.shader(document.getElementById('g-chladni'),`
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float ch(vec2 p,float n,float m){return sin(n*p.x)*sin(m*p.y)-sin(m*p.x)*sin(n*p.y);}
+void main(){vec2 p=(gl_FragCoord.xy-.5*res)/res.y*3.14159+1.5708;float T=t*.18;float k=floor(T),fr=smoothstep(.2,.8,fract(T));
+ float n1=2.+mod(k,5.),m1=1.+mod(k*3.,7.)+n1,n2=2.+mod(k+1.,5.),m2=1.+mod((k+1.)*3.,7.)+n2;
+ float v=mix(ch(p,n1,m1),ch(p,n2,m2),fr);float sand=exp(-abs(v)*9.);float grain=h(floor(gl_FragCoord.xy*.7)+floor(t*6.));
+ sand*=.65+.6*grain;vec3 plate=mix(vec3(.02,.02,.04),vec3(.08,.05,.14),.5+.5*v);
+ vec3 col=plate+sand*mix(vec3(1.,.85,.55),vec3(.6,.8,1.),.5+.5*sin(t*.3));gl_FragColor=vec4(col,1.);}`);
+
+/* ================= FIELD MINI-ART ================= */
+(()=>{const c=document.getElementById('f-tess');const V=[];for(let i=0;i<16;i++)V.push([i&1?1:-1,i&2?1:-1,i&4?1:-1,i&8?1:-1]);
+  const E=[];for(let i=0;i<16;i++)for(let j=i+1;j<16;j++){const d=i^j;if((d&(d-1))===0)E.push([i,j])}let a=0;
+  anim(c,(g)=>{a+=.008;const x=g.x;x.clearRect(0,0,g.w,g.h);const s=Math.min(g.w,g.h)*.17,cx=g.w*.62,cy=g.h*.36;
+    const P=V.map(([X,Y,Z,W])=>{let x1=X*Math.cos(a)-W*Math.sin(a),w1=X*Math.sin(a)+W*Math.cos(a);let y1=Y*Math.cos(a*.7)-Z*Math.sin(a*.7),z1=Y*Math.sin(a*.7)+Z*Math.cos(a*.7);
+      const k=2.2/(3-w1);x1*=k;y1*=k;z1*=k;const xr=x1*Math.cos(a*.4)-z1*Math.sin(a*.4),zr=x1*Math.sin(a*.4)+z1*Math.cos(a*.4);const q=3/(4.5-zr);return [cx+xr*s*q,cy+y1*s*q,w1]});
+    E.forEach(([i,j])=>{const g2=x.createLinearGradient(P[i][0],P[i][1],P[j][0],P[j][1]);g2.addColorStop(0,`rgba(124,196,255,${.4+.3*P[i][2]})`);g2.addColorStop(1,`rgba(199,155,255,${.4+.3*P[j][2]})`);
+      x.strokeStyle=g2;x.lineWidth=1.3;x.beginPath();x.moveTo(P[i][0],P[i][1]);x.lineTo(P[j][0],P[j][1]);x.stroke()});
+    P.forEach(p=>{x.fillStyle='#fff';x.shadowColor='#c79bff';x.shadowBlur=10;x.beginPath();x.arc(p[0],p[1],2.2,0,7);x.fill()});x.shadowBlur=0});
+})();
+(()=>{const c=document.getElementById('f-wave');io.observe(c);const W=110,H=110,ctx=c.getContext('2d');c.width=W;c.height=H;const img=ctx.createImageData(W,H);let t=0,mxp=.7,myp=.3;
+  c.parentElement.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();mxp=(e.clientX-r.left)/r.width;myp=(e.clientY-r.top)/r.height});
+  (function L(){requestAnimationFrame(L);if(!visible.has(c))return;t+=.12;const D=img.data;
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const r1=Math.hypot(x-W*.3,y-H*.3),r2=Math.hypot(x-W*mxp,y-H*myp);const v=(Math.cos(r1*.45-t)+Math.cos(r2*.45-t))*.25+.5,i=(y*W+x)*4,vv=v*v*v;
+      D[i]=60+vv*190;D[i+1]=40+vv*150;D[i+2]=90+v*165;D[i+3]=255*(.25+.75*vv)}ctx.putImageData(img,0,0)})();
+  c.style.imageRendering='auto';
+})();
+(()=>{const c=document.getElementById('f-ca');const COLS=90;let row=new Array(COLS).fill(0);row[COLS-1]=1;const rows=[];let f=0;
+  c.parentElement.addEventListener('pointerdown',()=>{row=row.map(()=>Math.random()<.5?1:0)});
+  anim(c,(g)=>{f++;if(f%3===0){const n=row.map((_,i)=>{const l=row[(i-1+COLS)%COLS],m=row[i],r=row[(i+1)%COLS];const k=(l<<2)|(m<<1)|r;return (110>>k)&1});row=n;rows.push(n);const cs=g.w/COLS;if(rows.length>g.h/cs)rows.shift()}
+    const x=g.x,cs=g.w/COLS;x.clearRect(0,0,g.w,g.h);rows.forEach((r,j)=>{const a=j/rows.length;r.forEach((v,i)=>{if(v){x.fillStyle=`rgba(${Math.round(124+131*a)},${Math.round(196-40*a)},255,${.15+.75*a})`;x.fillRect(i*cs,j*cs,cs-1,cs-1)}})})});
+})();
+
+/* ================= BLACK HOLE (join) ================= */
+HRI.shader(document.getElementById('hole'),`
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vnoise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+vec3 bbody(float x){x=clamp(x,0.,2.);vec3 c=mix(vec3(.55,.08,.0),vec3(1.,.45,.12),smoothstep(.0,.45,x));c=mix(c,vec3(1.,.86,.66),smoothstep(.45,.9,x));c=mix(c,vec3(.78,.86,1.),smoothstep(.9,1.6,x));return c;}
+vec3 sky(vec3 d){vec2 uv=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)));vec3 c=vec3(0);
+ for(int k=0;k<2;k++){float sc=k==0?70.:160.;vec2 g=uv*sc,id=floor(g),f=fract(g)-.5;float hh=hash(id+float(k)*17.);vec2 o=vec2(hash(id+3.),hash(id+9.))-.5;
+  float s=smoothstep(.12,.0,length(f-o*.7))*step(.9,hh)*pow(hash(id+5.),3.)*3.;vec3 tint=mix(vec3(1.,.8,.6),vec3(.7,.8,1.),hash(id+11.));c+=tint*s;}
+ float band=exp(-pow((d.y+.25*sin(uv.x))/.22,2.));float n=fbm(uv*vec2(3.,9.));c+=vec3(.35,.3,.5)*band*n*n*.35+vec3(.5,.35,.25)*band*pow(fbm(uv*vec2(8.,20.)+3.),3.)*.25;
+ return c;}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+void main(){bool pt=res.y>res.x;vec2 uv=(gl_FragCoord.xy-res*vec2(.5,pt?.68:.69))/min(res.x,res.y)*(pt?1.15:1.);
+ float az=t*.025+boost*.25*sin(t*.7)+(mouse.x-.5)*.9,el=.12+(mouse.y-.5)*.18;
+ vec3 ro=vec3(0.,0.,-30.);ro.yz*=rot(-el);ro.xz*=rot(az);
+ vec3 fw=normalize(-ro),rt=normalize(cross(vec3(0,1,0),fw)),up=cross(fw,rt);
+ vec3 v=normalize(fw*1.45+uv.x*rt+uv.y*up),p=ro;vec3 hv=cross(p,v);float h2=dot(hv,hv);
+ vec3 col=vec3(0);float al=0.;bool cap=false;
+ for(int i=0;i<260;i++){float r2=dot(p,p),r=sqrt(r2);
+  if(r<1.){cap=true;break;}if(r>45.)break;
+  float dt=clamp(.045*r,.012,.7);
+  vec3 pp=p;v+=-1.5*h2*p/(r2*r2*r)*dt;p+=v*dt;
+  if(pp.y*p.y<0.){vec3 q=mix(pp,p,pp.y/(pp.y-p.y));float rq=length(q.xz);
+   if(rq>2.4&&rq<15.){vec2 qq=q.xz*rot((t*1.8+boost*t*1.2)*pow(rq,-1.5));float ang=atan(qq.y,qq.x);
+    float dens=fbm(vec2(ang*3.,rq*1.6))*.8+.25;dens*=.75+.25*sin(rq*9.+fbm(qq*.8)*4.);
+    dens*=smoothstep(2.6,4.2,rq)*smoothstep(15.,7.,rq);
+    vec3 vel=normalize(vec3(-q.z,0,q.x))*sqrt(.5/rq);float b=length(vel),g=1./sqrt(1.-b*b);
+    float D=1./(g*(1.-dot(vel,-normalize(v))));float sh=D*sqrt(1.-1./rq);
+    float T=pow(3./rq,.75)*sh*(1.3+boost*.55);vec3 c=bbody(T)*dens*min(pow(sh,3.),2.6)*(2.6+boost*2.2);
+    float a=clamp(dens*.9,0.,1.);col+=(1.-al)*c*a;al+=(1.-al)*a;if(al>.985)break;}}}
+ if(!cap)col+=(1.-al)*sky(normalize(v));
+ col=1.-exp(-col*1.1);col=pow(col,vec3(.88));
+ vec2 q=gl_FragCoord.xy/res;col*=.35+.65*pow(16.*q.x*q.y*(1.-q.x)*(1.-q.y),.18);
+ gl_FragColor=vec4(col,1.);}`,{scale:.6,globalMouse:true,boost:()=>HRI.feed||0});
+document.querySelectorAll('#join .btn').forEach(b=>{b.addEventListener('pointerenter',()=>{HRI.feed=1;document.querySelector('.bhlive').textContent='● ACCRETING'});b.addEventListener('pointerleave',()=>{HRI.feed=0;document.querySelector('.bhlive').textContent='● LIVE SIMULATION'})});
+
+
+/* gallery card spotlight + scanline */
+document.querySelectorAll('.art').forEach(el=>{const sc=document.createElement('div');sc.className='scan';el.appendChild(sc);el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px')})});
+
+/* ================= STAT MINI-ART ================= */
+document.querySelectorAll('.sart').forEach(c=>{const k=+c.dataset.k;let hov=0;c.parentElement.addEventListener('pointerenter',()=>hov=1);c.parentElement.addEventListener('pointerleave',()=>hov=0);let sp=1;
+  anim(c,(g,t)=>{sp+=((hov?3:1)-sp)*.05;const x=g.x,T=t*.001*sp,W=g.w,H=g.h,cx=W/2,cy=H/2;x.clearRect(0,0,W,H);x.lineWidth=1.2;
+    const C=['#7cc4ff','#c79bff','#ffcf7a'];
+    if(k===0){x.strokeStyle='rgba(255,255,255,.12)';x.beginPath();x.arc(cx,cy,30,0,7);x.stroke();for(let i=0;i<3;i++){const a=T*(1+i*.3)+i*2.09,r=14+i*8;x.strokeStyle='rgba(255,255,255,.08)';x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();x.fillStyle=C[i];x.shadowColor=C[i];x.shadowBlur=12;x.beginPath();x.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,3,0,7);x.fill()}x.shadowBlur=0}
+    if(k===1){x.globalCompositeOperation='lighter';for(let i=0;i<3;i++){const a=i*2.09+T*.5,r=20+3*Math.sin(T*2+i);x.fillStyle=C[i]+'33';x.strokeStyle=C[i];x.beginPath();x.arc(cx+Math.cos(a)*12,cy+Math.sin(a)*12,r,0,7);x.fill();x.stroke()}x.globalCompositeOperation='source-over'}
+    if(k===2){x.strokeStyle='rgba(199,155,255,.5)';x.beginPath();for(let i=0;i<=120;i++){const u=i/120*6.283,d=1+Math.sin(u)**2;const X=cx+44*Math.cos(u)/d,Y=cy+44*Math.sin(u)*Math.cos(u)/d;i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke();
+      for(let j=0;j<12;j++){const u=T*1.5-j*.05,d=1+Math.sin(u)**2;x.fillStyle=`rgba(255,207,122,${1-j/12})`;x.beginPath();x.arc(cx+44*Math.cos(u)/d,cy+44*Math.sin(u)*Math.cos(u)/d,3-j*.2,0,7);x.fill()}}
+    if(k===3){for(let j=0;j<3;j++){x.strokeStyle=C[j];x.globalAlpha=.6;x.beginPath();for(let i=0;i<=W;i+=2){const Y=cy+Math.sin(i*.08+T*3+j*1.3)*(10+j*5)*Math.sin(i/W*3.14);i?x.lineTo(i,Y):x.moveTo(i,Y)}x.stroke()}x.globalAlpha=1}
+  })});
+
+/* 08 sacks prime spiral */
+(()=>{const c=document.getElementById('g-primes');const N=20000;const sieve=new Uint8Array(N+1).fill(1);sieve[0]=sieve[1]=0;for(let i=2;i*i<=N;i++)if(sieve[i])for(let j=i*i;j<=N;j+=i)sieve[j]=0;
+  let rot=0,zoom=1,tz=1,shown=300,pc=0;c.parentElement.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();tz=.7+1.6*((e.clientX-r.left)/r.width)});
+  anim(c,(g,t)=>{const x=g.x;x.clearRect(0,0,g.w,g.h);rot+=.0015;zoom+=(tz-zoom)*.05;const cx=g.w/2,cy=g.h/2,S=Math.min(g.w,g.h)/2/Math.sqrt(N)*1.9*zoom;shown=Math.min(N,shown+60);const show=shown;
+    x.globalCompositeOperation='lighter';
+    for(let n=1;n<show;n++){const r=Math.sqrt(n),a=2*Math.PI*r+rot;const X=cx+Math.cos(a)*r*S,Y=cy+Math.sin(a)*r*S;if(X<-5||X>g.w+5||Y<-5||Y>g.h+5)continue;
+      if(sieve[n]){const h=(n/N);x.fillStyle=`rgba(${Math.round(124+131*h)},${Math.round(196-40*h)},${Math.round(255-130*h)},.95)`;x.fillRect(X-1.3,Y-1.3,2.6,2.6)}
+      else if(n%7===0){x.fillStyle='rgba(255,255,255,.05)';x.fillRect(X-.5,Y-.5,1,1)}}
+    x.globalCompositeOperation='source-over';x.font='11px JetBrains Mono, monospace';x.fillStyle='rgba(255,255,255,.4)';x.textAlign='right';if(show<N)pc=sieve.slice(0,show).reduce((a,b)=>a+b,0);else if(!pc||pc<2262)pc=2262;x.fillText(`n ≤ ${show} · π(n) = ${pc}`,g.w-24,g.h-110)});
+})();
+/* footer: game of life that seeds where the cursor touches */
+(()=>{const c=document.getElementById('life-bg');const CS=10;let W=0,H=0,grid,next,f=0;
+  const init=g=>{W=Math.ceil(g.w/CS);H=Math.ceil(g.h/CS);grid=new Uint8Array(W*H).map(()=>Math.random()<.18?1:0);next=new Uint8Array(W*H)};
+  c.parentElement.addEventListener('pointermove',e=>{if(!grid)return;const r=c.getBoundingClientRect(),i=((e.clientX-r.left)/CS)|0,j=((e.clientY-r.top)/CS)|0;for(let k=0;k<6;k++){const a=i+((Math.random()*5)|0)-2,b=j+((Math.random()*5)|0)-2;if(a>=0&&a<W&&b>=0&&b<H)grid[b*W+a]=1}});
+  let age;anim(c,(g)=>{if(!grid||W!==Math.ceil(g.w/CS)){init(g);age=new Float32Array(W*H)}f++;
+    if(f%6===0){let alive=0;for(let y=0;y<H;y++)for(let x0=0;x0<W;x0++){let n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;n+=grid[((y+dy+H)%H)*W+((x0+dx+W)%W)]}
+      const i=y*W+x0,v=grid[i];next[i]=(v&&(n===2||n===3))||(!v&&n===3)?1:0;alive+=next[i]}[grid,next]=[next,grid];if(alive<W*H*.02)grid.forEach((_,i)=>{if(Math.random()<.12)grid[i]=1})}
+    const x=g.x;x.clearRect(0,0,g.w,g.h);for(let i=0;i<W*H;i++){age[i]=grid[i]?Math.min(1,age[i]+.08):age[i]*.9;if(age[i]>.02){const X=(i%W)*CS,Y=((i/W)|0)*CS;x.fillStyle=`rgba(${grid[i]?'199,155,255':'124,196,255'},${age[i]*.22})`;x.fillRect(X+1,Y+1,CS-2,CS-2)}}});
+})();
+
+/* ================= GYROID (raymarched) ================= */
+HRI.shader(document.getElementById('gyroid'),`
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float freq;
+float map(vec3 p){float sph=length(p)-1.25;vec3 q=p*freq;float g=abs(dot(sin(q),cos(q.zxy)))/freq-.025;return max(sph,g*.55);}
+vec3 nrm(vec3 p){vec2 e=vec2(.002,0);return normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));}
+void main(){vec2 uv=(gl_FragCoord.xy-.5*res)/min(res.x,res.y);if(res.x>res.y)uv.x-=.38;else uv.y+=.72;
+ freq=5.5+1.5*sin(scroll*.0012)+.4*sin(t*.3);
+ vec3 ro=vec3(0,0,6.5),rd=normalize(vec3(uv,-1.9));
+ float a=t*.12+(mouse.x-.5)*3.,b=(mouse.y-.5)*1.6+.3;
+ ro.yz*=rot(b);rd.yz*=rot(b);ro.xz*=rot(a);rd.xz*=rot(a);
+ float d=0.,h;int st=0;for(int i=0;i<110;i++){h=map(ro+rd*d);if(h<.001||d>12.)break;d+=h;st=i;}
+ vec3 col=vec3(.015,.018,.03)+vec3(.35,.25,.6)*float(st)/110.*.35;
+ if(d<12.){vec3 p=ro+rd*d,n=nrm(p);vec3 l=normalize(vec3(.6,.8,.5));float dif=max(dot(n,l),0.),fr=pow(1.-abs(dot(n,rd)),3.);
+  vec3 ir=.5+.5*cos(6.2831*(dot(n,rd)*.7+length(p)*.25+vec3(0.,.33,.67)+t*.04));
+  float ao=1.-float(st)/110.;vec3 base=mix(vec3(.49,.77,1.),vec3(.78,.61,1.),.5+.5*n.y);
+  col=base*ir*(.25+.85*dif)*ao+fr*vec3(1.,.81,.48)*1.2;col+=pow(max(dot(reflect(rd,n),l),0.),40.)*.8;
+  col*=smoothstep(10.,5.,d);}
+ vec2 cu=uv;col+=vec3(.5,.35,.9)*.08/(1.+8.*dot(cu,cu));
+ col=pow(col,vec3(.9));gl_FragColor=vec4(col,1.);}`,{scale:.55,globalMouse:true});
+
+/* ================= HERO LETTERS REPEL FROM CURSOR ================= */
+(()=>{const h1=document.querySelector('.hero h1');let mx=-1e4,my=-1e4;const hero=document.querySelector('.hero');
+  hero.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});hero.addEventListener('pointerleave',()=>{mx=my=-1e4});
+  let chs=[];const grab=()=>{chs=[...h1.querySelectorAll('.ch')].map(el=>({el,x:0,y:0,r:0}))};document.addEventListener('hri:ready',()=>setTimeout(grab,1500));
+  (function L(){requestAnimationFrame(L);if(!chs.length||scrollY>innerHeight)return;
+    chs.forEach(c=>{const b=c.el.getBoundingClientRect(),cx=b.left+b.width/2-c.x,cy=b.top+b.height/2-c.y,dx=cx-mx,dy=cy-my,d=Math.hypot(dx,dy),R=170;
+      let tx=0,ty=0,tr=0;if(d<R){const f=(1-d/R)**2*60;tx=dx/d*f;ty=dy/d*f;tr=dx/d*f*.4}
+      c.x+=(tx-c.x)*.15;c.y+=(ty-c.y)*.15;c.r+=(tr-c.r)*.15;c.el.style.translate=`${c.x.toFixed(1)}px ${c.y.toFixed(1)}px`;c.el.style.rotate=`${c.r.toFixed(1)}deg`})})();
+})();
+
+/* ================= UI bits ================= */
+const man=document.getElementById('manifesto');
+man.innerHTML=man.innerHTML.replace(/(<i>.*?<\/i>)|([^\s<]+)/g,m=>`<span class="w">${m}</span>`);
+const words=[...man.querySelectorAll('.w')];
+addEventListener('scroll',()=>{const r=man.getBoundingClientRect();const p=Math.min(1,Math.max(0,(innerHeight*.85-r.top)/(r.height+innerHeight*.35)));const n=Math.floor(p*words.length*1.05);words.forEach((w,i)=>w.classList.toggle('on',i<n))},{passive:true});
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target,to=+el.dataset.count;let v=0;const iv=setInterval(()=>{el.textContent=++v;if(v>=to)clearInterval(iv)},180);cio.unobserve(el)}),{threshold:.6});
+document.querySelectorAll('[data-count]').forEach(el=>cio.observe(el));
+const sio2=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;[...e.target.querySelectorAll('.step')].forEach((s,i)=>setTimeout(()=>{s.classList.add('on');const r=s.getBoundingClientRect();HRI.burst(r.left+r.width/2,r.top+r.height/2,6,.5)},i*260));sio2.unobserve(e.target)}),{threshold:.6});
+document.querySelectorAll('[data-steps]').forEach(el=>sio2.observe(el));
+// life glyph follower
+const lg=document.getElementById('lglyph');let gx=0,gy=0,tx=0,ty=0;
+document.querySelectorAll('.life li').forEach(li=>{li.addEventListener('pointerenter',()=>{lg.textContent=li.dataset.glyph;lg.style.opacity=1;const sp=li.querySelector('span');if(sp&&HRI.scramble)HRI.scramble(sp)});li.addEventListener('pointerleave',()=>lg.style.opacity=0)});
+addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY});(function L(){requestAnimationFrame(L);gx+=(tx-gx)*.12;gy+=(ty-gy)*.12;lg.style.transform=`translate(${gx-90}px,${gy-150}px) rotate(${(tx-gx)*.1}deg)`})();
+// footer letters
+const big=document.getElementById('big');big.innerHTML=[...big.textContent].map(c=>c===' '?' ':`<span>${c}</span>`).join('');
+</script>
 </body>
 </html>
