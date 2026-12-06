@@ -70,15 +70,26 @@ addEventListener('keyup', e => {
 export function releaseKeys() { heldCodes.clear(); input.down.clear(); }
 addEventListener('blur', releaseKeys);
 export function bindCanvas(cv, toBuffer) {
+  // One finger draws. A second finger on the canvas is ignored until the first lifts.
+  let active = null;
   const mv = e => { const p = toBuffer(e.clientX, e.clientY); const m = input.mouse; m.moved += Math.abs(p.x - m.x) + Math.abs(p.y - m.y); m.x = p.x; m.y = p.y; m.sx = e.clientX; m.sy = e.clientY; };
-  cv.addEventListener('pointermove', mv);
+  cv.addEventListener('pointermove', e => { if (active === null || e.pointerId === active) mv(e); });
   cv.addEventListener('pointerdown', e => {
-    mv(e); Audio.unlock(); input.any = true; input.lastDevice = 'mouse';
+    if (active !== null && e.pointerId !== active) return;
+    active = e.pointerId; input.mouse.pid = e.pointerId;
+    mv(e); Audio.unlock(); input.any = true;
+    input.mouse.touch = e.pointerType === 'touch';
+    input.lastDevice = input.mouse.touch ? 'touch' : 'mouse';
     if (e.button === 2) { input.mouse.rdown = true; input.mouse.rpressed = true; }
     else { input.mouse.down = true; input.mouse.pressed = true; }
-    cv.setPointerCapture?.(e.pointerId);
+    try { cv.setPointerCapture(e.pointerId); } catch {}
   });
-  cv.addEventListener('pointerup', e => { mv(e); if (e.button === 2) input.mouse.rdown = false; else { input.mouse.down = false; input.mouse.released = true; } });
+  const up = e => {
+    if (e.pointerId !== active) return; active = null;
+    mv(e); if (e.button === 2) input.mouse.rdown = false; else { input.mouse.down = false; input.mouse.released = true; }
+  };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', e => { if (e.pointerId === active) active = null; });
   cv.addEventListener('contextmenu', e => e.preventDefault());
 }
 export function pollPad() {

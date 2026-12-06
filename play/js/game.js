@@ -1023,8 +1023,8 @@ export class Game {
     }
     return result;
   }
-  nearestLine(x, y) {
-    let result = null, best = 8;
+  nearestLine(x, y, reach = 8) {
+    let result = null, best = reach;
     for (const l of this.lines) {
       const d = distToSeg(x, y, l.ax, l.ay, l.bx, l.by);
       if (d <= best) {
@@ -1082,8 +1082,9 @@ export class Game {
   pointer() {
     const m = input.mouse, c = this.camera, ox = Math.round(c.x + c.dx), oy = Math.round(c.y + c.dy);
     const x = m.x + ox, y = m.y + oy;
-    this.hoverPoint = this.nearestPoint(x, y, 14);
-    this.hoverLine = this.data.abilities.extend ? this.nearestLine(x, y) : null;
+    const finger = m.touch ? 1.4 : 1;
+    this.hoverPoint = this.nearestPoint(x, y, 14 * finger);
+    this.hoverLine = this.data.abilities.extend ? this.nearestLine(x, y, 8 * finger) : null;
     if (this.locks.size || this.autoWalk || !this.data.abilities.line) {
       this.cancelDrag();
       return;
@@ -1092,9 +1093,10 @@ export class Game {
       this.clearLines(true);
       this.event('ev_firstClear');
     }
-    if (!this.drag && (m.rpressed || key('extend')) && this.hoverLine) this.extendLine(this.hoverLine);
+    const tapLine = m.touch && m.pressed && !this.hoverPoint;
+    if (!this.drag && (m.rpressed || key('extend') || tapLine) && this.hoverLine) this.extendLine(this.hoverLine);
     if (!this.drag && m.pressed) {
-      const a = this.nearestPoint((m.pressX ?? m.x) + ox, (m.pressY ?? m.y) + oy, 14);
+      const a = this.nearestPoint((m.pressX ?? m.x) + ox, (m.pressY ?? m.y) + oy, 14 * finger);
       if (a) {
         this.drag = { a, x, y, snap: null, error: '' };
         Audio.sfx('drawStart');
@@ -1103,7 +1105,7 @@ export class Game {
       }
     }
     const d = this.drag; if (!d) return;
-    const snap = this.nearestPoint(x, y, 16, d.a);
+    const snap = this.nearestPoint(x, y, 16 * finger, d.a);
     if (snap && snap !== d.snap) Audio.sfx('pin');
     d.snap = snap;
     d.x = snap?.x ?? x;

@@ -4,6 +4,7 @@ import { P, mk, pline, dashLine, drawGlow, drawStudent, drawEuclid, drawOrb, por
 import { ROOMS, RULER } from './rooms.js';
 import { grade } from './progress.js';
 import { Game, formatTime, splitTime, doorOpen } from './game.js';
+import { initTouch, touchText, touch } from './touch.js';
 
 let fontRevision = 0;
 document.fonts?.addEventListener('loadingdone', () => fontRevision++);
@@ -74,6 +75,7 @@ function pixelGreek(g, str, x, y, align) {
   }
 }
 function label(g, str, x, y, size = 9, color = PAPER, font = UI, align = 'left', weight = 400) {
+  str = touchText(str);
   g.font = weight + ' ' + size + 'px ' + font;
   g.textAlign = align;
   g.textBaseline = 'middle';
@@ -82,6 +84,7 @@ function label(g, str, x, y, size = 9, color = PAPER, font = UI, align = 'left',
   else g.fillText(str, x, y);
 }
 function wrap(g, str, width) {
+  str = touchText(str);
   const result = [];
   for (const paragraph of String(str).split('\n')) {
     let line = '';
@@ -986,7 +989,7 @@ function stampUI(g, game) {
 }
 function pointerUI(g, game) {
   const m = input.mouse;
-  if (!m.seen || m.x < 0 || m.x >= W || m.y < 0 || m.y >= H || input.lastDevice === 'pad') return;
+  if (!m.seen || m.x < 0 || m.x >= W || m.y < 0 || m.y >= H || input.lastDevice === 'pad' || input.lastDevice === 'touch') return;
   const x = Math.round(m.x), y = Math.round(m.y), play = game.mode === 'play' && !game.menu && !game.scene && !game.modals.length;
   if (!play) {
     poly(g, [x, y, x + 1, y + 10, x + 4, y + 7, x + 7, y + 10, x + 8, y + 9, x + 5, y + 5, x + 9, y + 5], '#0a111a');
@@ -1040,6 +1043,7 @@ const toBuffer = (x, y) => ({ x: (x - cssLeft) / cssScale, y: (y - cssTop) / css
 resize(); window.addEventListener('resize', resize);
 bindCanvas(canvas, toBuffer);
 canvas.addEventListener('pointerdown', e => {
+  if (e.pointerId !== input.mouse.pid) return;
   input.mouse.seen = true;
   if (e.button === 0) {
     const p = toBuffer(e.clientX, e.clientY);
@@ -1047,10 +1051,13 @@ canvas.addEventListener('pointerdown', e => {
     input.mouse.pressY = p.y;
   }
 });
-canvas.addEventListener('pointermove', () => {
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
   input.mouse.seen = true;
   input.lastDevice = 'mouse';
 });
+// A lifted finger is not hovering: hide pin highlights and let speech bubbles show.
+canvas.addEventListener('pointerup', e => { if (e.pointerType === 'touch') input.mouse.seen = false; });
 canvas.addEventListener('pointerleave', () => { if (!input.mouse.down) input.mouse.seen = false; });
 function releasePointer() {
   input.mouse.down = input.mouse.rdown = input.mouse.pressed = input.mouse.rpressed = input.mouse.released = false;
@@ -1139,7 +1146,8 @@ function frame(now) {
   while (accumulator + 1e-7 >= STEP) {
     pollPad(); game.step(); endFrameInput(); accumulator -= STEP;
   }
-  render(); requestAnimationFrame(frame);
+  touch.update?.(); render(); requestAnimationFrame(frame);
 }
 document.getElementById('boot')?.remove();
+initTouch(game);
 render(); requestAnimationFrame(frame);
