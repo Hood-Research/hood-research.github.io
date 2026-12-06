@@ -292,3 +292,77 @@ footer .footer-links a:hover {
     margin-bottom: 12px;
     color: #333338;
 }
+
+/* Site content and keyboard navigation */
+:root {
+    --accent: #193d3a;
+    --accent-hover: #245a55;
+    --header-bg: #142625;
+    --nav-bg: #243b39;
+    --border-color: #dce4e1;
+}
+nav a[aria-current="page"] {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+}
+a:focus-visible, button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+}
+.skip-link {
+    position: absolute;
+    top: .5rem;
+    left: .5rem;
+    z-index: 200;
+    background: #fff;
+    color: var(--accent);
+    padding: .5rem .85rem;
+    transform: translateY(-180%);
+}
+.skip-link:focus { transform: none; }
+a:not(.button) { text-underline-offset: 0.18em; }
+main a:not(.button) { color: var(--accent); }
+section[id], main[id] { scroll-margin-top: 8rem; }
+.hero {
+    background: #edf5f1;
+    border-color: #d4e4dc;
+    padding: clamp(1.4rem, 6vw, 3.2rem);
+}
+.hero h2 {
+    font-family: Georgia, serif;
+    font-size: clamp(2rem, 7vw, 3.5rem);
+    line-height: 1.1;
+    font-weight: 500;
+    max-width: 16ch;
+}
+.hero p:not(.eyebrow) { max-width: 52ch; }
+.eyebrow {
+    color: #35625b;
+    text-transform: uppercase;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .09em;
+    margin-bottom: .45rem;
+}
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem;
+}
+.card-grid > div {
+    padding: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: .45rem;
+}
+.card-grid h3 { margin-top: 0; }
+.card-grid p:last-child, .idea p:last-child { margin-bottom: 0; }
+.status-list > div { margin-bottom: 1rem; }
+.status-list dt { font-weight: 700; margin-bottom: .4rem; }
+a.button:hover { background: var(--accent-hover); }
+a.button.button-outline:hover { background: var(--accent); }
+@media (max-width: 540px) {
+    nav { position: static; }
+    .btn-group > .button { flex: 1 1 100%; text-align: center; }
+    main { margin-block: 1.4rem; padding-inline: .85rem; }
+}
