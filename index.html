@@ -3,61 +3,55 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hood Research - Mathematics & Physics Research Club</title>
+    <meta name="description" content="Hood Research Institute is a student-led mathematics and theoretical physics group at the University of Toronto.">
+    <title>Hood Research - Mathematics &amp; Physics Research Club</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
 
     <header>
         <h1><a href="index.html">Hood Research</a></h1>
-        <p>Mathematics & Physics Research Club</p>
+        <p>Mathematics &amp; Physics Research Club</p>
     </header>
 
-    <nav>
-        <a href="index.html">Home</a>
+    <nav aria-label="Main navigation">
+        <a href="index.html" aria-current="page">Home</a>
         <a href="about.html">About</a>
         <a href="research.html">Research</a>
         <a href="projects.html">Projects</a>
         <a href="ideas.html">Ideas / Open Problems</a>
     </nav>
 
-    <main>
-
-        <section id="welcome">
-            <h2>Welcome to Hood Research</h2>
-            <p>
-                A collaborative space dedicated to independent study, problem solving, and research in pure & applied mathematics and theoretical physics.
-            </p>
-
+    <main id="main-content">
+        <section class="hero">
+            <p class="eyebrow">University of Toronto · Student-led</p>
+            <h2>Mathematics is better together.</h2>
+            <p>Hood Research Institute brings students together to work through proofs, explore questions in mathematics and theoretical physics, and share what they learn.</p>
             <div class="btn-group">
-                <a class="button" href="about.html">About Us</a>
-                <a class="button" href="research.html">Explore Research</a>
-                <a class="button button-outline" href="ideas.html">Open Problems</a>
+                <a class="button" href="research.html">Explore the research</a>
+                <a class="button button-outline" href="https://discord.gg/YSudE7X7K">Discord</a>
+                <a class="button button-outline" href="mailto:hoodresearchinstitute@waifu.club">Email the club</a>
             </div>
         </section>
 
-        <section id="community-links">
-            <h2>Connect & Repositories</h2>
-            <p>Join our discussions, check out current code and paper writeups, or stay connected:</p>
-
-            <div class="btn-group">
-                <!-- Research GitHub Repo -->
-                <a class="button" href="https://github.com/Hood-Research/Hood-Research" target="_blank" rel="noopener noreferrer">
-                    Research GitHub Repo
-                </a>
-
-                <!-- Discord Community -->
-                <a class="button" href="https://discord.gg/YSudE7X7K" target="_blank" rel="noopener noreferrer">
-                    Discord Server
-                </a>
-
-                <!-- Instagram -->
-                <a class="button" href="https://www.instagram.com/thewhitemathematician/" target="_blank" rel="noopener noreferrer">
-                    Instagram
-                </a>
+        <section aria-labelledby="start-heading">
+            <h2 id="start-heading">Find a place to start</h2>
+            <div class="card-grid">
+                <div><h3><a href="ideas.html">Try a problem</a></h3><p>Pick a question and see where a computation or proof takes you.</p></div>
+                <div><h3><a href="projects.html">Start a project</a></h3><p>See how we distinguish an idea, a project in progress, and a checked result.</p></div>
+                <div><h3><a href="about.html">Get to know HRI</a></h3><p>Learn how the group works and read our constitution.</p></div>
             </div>
         </section>
 
+        <section>
+            <h2>Find us</h2>
+            <div class="btn-group">
+                <a class="button" href="https://github.com/Hood-Research/Hood-Research">Research on GitHub</a>
+                <a class="button button-outline" href="https://sop.utoronto.ca/group/hood-research-institute-hri/">U of T student group listing</a>
+                <a class="button button-outline" href="https://www.instagram.com/thewhitemathematician/">Instagram</a>
+            </div>
+        </section>
     </main>
 
     <footer>
@@ -71,6 +65,5 @@
         <p>Hood Research</p>
     </footer>
 
-    <script src="js/main.js"></script>
 </body>
 </html>

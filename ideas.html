@@ -3,59 +3,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Explore starter investigations in number theory, topology, and mathematical physics.">
     <title>Ideas & Open Problems - Hood Research</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
 
     <header>
         <h1><a href="index.html">Hood Research</a></h1>
-        <p>Mathematics & Physics Research Club</p>
+        <p>Mathematics &amp; Physics Research Club</p>
     </header>
 
-    <nav>
+    <nav aria-label="Main navigation">
         <a href="index.html">Home</a>
         <a href="about.html">About</a>
         <a href="research.html">Research</a>
         <a href="projects.html">Projects</a>
-        <a href="ideas.html">Ideas / Open Problems</a>
+        <a href="ideas.html" aria-current="page">Ideas / Open Problems</a>
     </nav>
 
-    <main>
-
-        <section id="ideas-overview">
-            <h2>Ideas & Open Problems</h2>
-            <p>
-                A list of open conjectures, curious problems, and potential project directions in math and physics that members can explore.
-            </p>
+    <main id="main-content">
+        <section>
+            <p class="eyebrow">Ideas &amp; open problems</p>
+            <h2>Three questions to get started</h2>
+            <p>These are starter investigations, not claims of unsolved problems or active institute projects. Try one, write down what you find, and bring it to the group.</p>
         </section>
 
-        <!-- Problem / Idea 1 -->
-        <section class="card">
-            <h3>Problem 1: [Topic / Name]</h3>
-            <p>
-                [Describe the open question, background context, or starting references here.]
-            </p>
-            <div class="btn-group">
-                <a class="button button-outline" href="https://discord.gg/YOUR_DISCORD_INVITE_HERE" target="_blank" rel="noopener noreferrer">
-                    Discuss on Discord
-                </a>
-            </div>
+        <section class="card idea">
+            <p class="eyebrow">Number theory</p>
+            <h2>How long is a repeating decimal?</h2>
+            <p>For a prime <var>p</var> other than 2 or 5, compute the period of 1/<var>p</var> for small primes. Use long division to show why it is the multiplicative order of 10 modulo <var>p</var>. Which primes in your sample give period <var>p</var> − 1?</p>
         </section>
 
-        <!-- Problem / Idea 2 -->
-        <section class="card">
-            <h3>Problem 2: [Topic / Name]</h3>
-            <p>
-                [Describe another open question, relevant papers, or proposed directions.]
-            </p>
-            <div class="btn-group">
-                <a class="button button-outline" href="https://discord.gg/YSudE7X7K" target="_blank" rel="noopener noreferrer">
-                    Discuss on Discord
-                </a>
-            </div>
+        <section class="card idea">
+            <p class="eyebrow">Geometry &amp; topology</p>
+            <h2>When does a point cloud have a hole?</h2>
+            <p>Place points around a circle and join pairs at distance at most <var>r</var>. Fill a triangle whenever all three edges are present. As <var>r</var> grows, track when a loop forms and when the triangles fill it. Try an evenly spaced sample, then move a few points.</p>
         </section>
 
+        <section class="card idea">
+            <p class="eyebrow">Mathematical physics</p>
+            <h2>How much does a large swing slow a pendulum?</h2>
+            <p>Compare the small-angle period with a numerical solution to the full pendulum equation. Find an initial angle where the periods differ by about 1%, then test whether your estimate changes when you shrink the time step.</p>
+        </section>
+
+        <section>
+            <h2>Bring your own question</h2>
+            <p>Share the question, what you already tried, and one calculation or lemma that would move it forward.</p>
+            <div class="btn-group"><a class="button button-outline" href="https://discord.gg/YSudE7X7K">Discord</a>
+                <a class="button" href="mailto:hoodresearchinstitute@waifu.club">Email us a question</a></div>
+        </section>
     </main>
 
     <footer>
@@ -69,6 +67,5 @@
         <p>Hood Research</p>
     </footer>
 
-    <script src="js/main.js"></script>
 </body>
 </html>

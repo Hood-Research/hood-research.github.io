@@ -3,133 +3,47 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Learn how Hood Research Institute tracks project development, activity, and verification.">
     <title>Projects - Hood Research</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
 
     <header>
         <h1><a href="index.html">Hood Research</a></h1>
-        <p>Mathematics & Physics Research Club</p>
+        <p>Mathematics &amp; Physics Research Club</p>
     </header>
 
-    <nav>
+    <nav aria-label="Main navigation">
         <a href="index.html">Home</a>
         <a href="about.html">About</a>
         <a href="research.html">Research</a>
-        <a href="projects.html">Projects</a>
+        <a href="projects.html" aria-current="page">Projects</a>
         <a href="ideas.html">Ideas / Open Problems</a>
     </nav>
 
-    <main>
-
-        <section id="projects-overview">
-            <h2>Current & Past Projects</h2>
-            <p>
-                Our projects live within our central research repository under <code>research/projects/</code>. As projects mature, they progress through development stages or may branch into dedicated repositories.
-            </p>
-        </section>
-
-        <!-- Project Card 1 -->
-        <section class="card">
-            <div class="project-header">
-                <h3>Project Alpha</h3>
-                <div class="tags-group">
-                    <span class="badge badge-tag">[Insert field (Pure Mathematics / Mathematical Physics etc...)]</span>
-                    <span class="badge">Unknown</span> <!-- badge badge-active is green, badge is gray -->
-                </div>
-            </div>
-
-            <p>
-                Short summary describing the problem, physics or mathematical context, hypotheses, and computational or analytical approach.
-            </p>
-
-            <div class="project-meta">
-                <div class="project-meta-row">
-                    <strong>Development:</strong> Investigation
-                </div>
-                <div class="project-meta-row">
-                    <strong>Status:</strong> Checked
-                </div>
-                <div class="project-meta-row">
-                    <strong>Members:</strong> Lead Name, Collaborator Name
-                </div>
-            </div>
-
+    <main id="main-content">
+        <section>
+            <p class="eyebrow">Projects</p>
+            <h2>From a question to a result</h2>
+            <p>No projects are listed on this page yet. Check the public project directory for updates or email the group with an idea.</p>
             <div class="btn-group">
-                <a class="button button-outline" href="#">Project Page</a>
-                <a class="button" href="https://github.com/Hood-Research/hood-research/tree/main/research/projects/project-alpha" target="_blank" rel="noopener noreferrer">
-                    Repository
-                </a>
+                <a class="button" href="https://github.com/Hood-Research/Hood-Research/tree/main/Math-Research/Projects">Open the project directory</a>
+                <a class="button button-outline" href="mailto:hoodresearchinstitute@waifu.club">Email us about a project</a>
             </div>
         </section>
 
-        <!-- Project Card 2 -->
-        <section class="card">
-            <div class="project-header">
-                <h3>Project Beta</h3>
-                <div class="tags-group">
-                    <span class="badge badge-tag">[Insert field (Pure Mathematics / Mathematical Physics etc...)]</span>
-                    <span class="badge">Unknown</span>
-                </div>
-            </div>
-
-            <p>
-                Brief summary of objectives, theoretical foundations, or exploratory questions being tackled by the team.
-            </p>
-
-            <div class="project-meta">
-                <div class="project-meta-row">
-                    <strong>Development:</strong> Exploration
-                </div>
-                <div class="project-meta-row">
-                    <strong>Status:</strong> Unverified
-                </div>
-                <div class="project-meta-row">
-                    <strong>Members:</strong> Member 1, Member 2
-                </div>
-            </div>
-
-            <div class="btn-group">
-                <a class="button button-outline" href="#">Project Page</a>
-                <a class="button" href="https://github.com/Hood-Research/hood-research/tree/main/research/projects/project-beta" target="_blank" rel="noopener noreferrer">
-                    Repository
-                </a>
-            </div>
-        </section>
-
-        <!-- Project Development Legend -->
         <section id="development-legend">
-            <h2>Project Development Legend</h2>
-            <p>We classify projects through distinct development stages and verification benchmarks:</p>
-
-            <div class="legend-box">
-                <h4>Development Pipeline</h4>
-                <div class="pipeline">
-                    Exploration &rarr; Investigation &rarr; Research &rarr; Manuscript &rarr; Published
-                </div>
-                <p>
-                    Tracks project maturity from initial brainstorming and literature review to rigorous research, paper writeup, and final publication.
-                </p>
-
-                <h4 style="margin-top: 16px;">Operational Status</h4>
-                <div class="pipeline">
-                Defunct &rarr; Inactive &rarr; Active;
-                </div>
-                <p>
-                    Tracks project activity and operational status. 
-                </p>
-
-                <h4 style="margin-top: 16px;">Verification Status</h4>
-                <div class="pipeline">
-                    Unverified &rarr; Checked &rarr; Verified &rarr; Externally Reviewed
-                </div>
-                <p>
-                    Tracks mathematical/computational reproducibility and peer review level of results.
-                </p>
-            </div>
+            <h2>How we describe project progress</h2>
+            <dl class="status-list">
+                <div><dt>Development</dt><dd><p class="pipeline">Exploration → Investigation → Research → Manuscript → Published</p><p>How far the work has progressed.</p></dd></div>
+                <div><dt>Activity</dt><dd><p class="pipeline">Active · Inactive · Defunct</p><p>Whether anyone is currently working on the project.</p></dd></div>
+                <div><dt>Verification</dt><dd><p class="pipeline">Unverified → Checked → Verified → Externally Reviewed</p><p>How closely the result has been checked, separately from how far the work has progressed.</p></dd></div>
+            </dl>
+            <p>For a new project, start with one question, a short reading list, and a first step you can try together.</p>
+            <div class="btn-group"><a class="button button-outline" href="ideas.html">Browse starter problems</a></div>
         </section>
-
     </main>
 
     <footer>
@@ -143,6 +57,5 @@
         <p>Hood Research</p>
     </footer>
 
-    <script src="js/main.js"></script>
 </body>
 </html>
